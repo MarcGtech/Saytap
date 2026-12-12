@@ -599,7 +599,7 @@ const Pantalla = defineComponent({
 });
 
 export const library = createLibrary({
-  id: "voz-a-interfaz",
+  id: "saytap",
   root: "Pantalla",
   components: [Pantalla, ResumenTurno, RespuestaResena, AgendaHueco, Cita, Candidato, PlanAhorro, Suscripcion, Hallazgos, Hallazgo, Aviso],
 });

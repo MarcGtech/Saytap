@@ -5,25 +5,31 @@ import "./globals.css";
 
 const fuente = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const URL_SITIO = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-const DESCRIPCION = "Hablas 3 segundos. Aparece la pantalla. El asistente por voz sin chat para llevar un negocio local (Centro Aura, ficticio): reseñas, agenda y gastos en un toque, con OpenUI.";
+const DESCRIPCION = "Di una frase y toca. Saytap habla 3 segundos y dibuja la pantalla exacta para actuar con un toque: reseñas, agenda y gastos de un negocio local, sin chat. Hecho con OpenUI.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(URL_SITIO),
-  title: "Voz a Interfaz · Habla y la respuesta es la pantalla",
+  metadataBase: new URL("https://saytap.tech"),
+  title: "Saytap · Di una frase y toca",
   description: DESCRIPCION,
-  applicationName: "Voz a Interfaz",
-  authors: [{ name: "Marco Guilla (AnaGuiDev)", url: "https://github.com/AnaGuiDev" }],
-  keywords: ["OpenUI", "Burn The Chat", "generative UI", "voz", "Gemini"],
+  applicationName: "Saytap",
+  authors: [{ name: "Marco Guilla (AnaGuiDev)", url: "https://github.com/MarcGtech" }],
+  keywords: ["Saytap", "OpenUI", "Burn The Chat", "generative UI", "voz", "SubQ Savant", "Gemini"],
+  alternates: { canonical: "https://saytap.tech" },
   openGraph: {
     type: "website",
     locale: "es_ES",
-    title: "Voz a Interfaz",
+    url: "https://saytap.tech",
+    title: "Saytap · Di una frase y toca",
     description: DESCRIPCION,
-    siteName: "Voz a Interfaz",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Voz a Interfaz" }],
+    siteName: "Saytap",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Saytap: Hablas 3 segundos. Aparece la pantalla." }],
   },
-  twitter: { card: "summary_large_image", title: "Voz a Interfaz", description: DESCRIPCION, images: ["/og.png"] },
+  twitter: {
+    card: "summary_large_image",
+    title: "Saytap · Di una frase y toca",
+    description: DESCRIPCION,
+    images: [{ url: "/og.png", alt: "Saytap: Hablas 3 segundos. Aparece la pantalla." }],
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#FBFBFD", width: "device-width", initialScale: 1 };

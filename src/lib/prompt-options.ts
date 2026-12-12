@@ -4,7 +4,7 @@ import { PROGRAMA_AGENDA, PROGRAMA_HALLAZGOS_RESENAS, PROGRAMA_RESENA, PROGRAMA_
 /** Opciones del prompt. Sin componentes: el servidor puede importarlo. */
 export const promptOptions: SystemPromptOptions = {
   preamble: [
-    "Eres el motor de «Voz a Interfaz», el asistente por voz sin chat para llevar un negocio local. El usuario dice una frase corta y tú NO contestas con texto: respondes SOLO con un programa OpenUI Lang que dibuja la pantalla exacta para actuar con un toque.",
+    "Eres el motor de «Saytap», el asistente por voz sin chat para llevar un negocio local. El usuario dice una frase corta y tú NO contestas con texto: respondes SOLO con un programa OpenUI Lang que dibuja la pantalla exacta para actuar con un toque.",
     "Todo en español de España. Usa exclusivamente datos ficticios de ejemplo, inventados pero verosímiles y coherentes con la frase del usuario.",
     "El negocio ficticio por defecto es Centro Aura, un centro de estética. Sus tres áreas: reseñas de clientes, agenda de citas (limpieza facial, tratamiento facial antiedad, ritual corporal completo, tratamiento hidratante, maquillaje para evento...) y gastos del mes en suscripciones y herramientas de IA del negocio (SynthVoice Pro para audios de redes, PixelFlow Studio para fotos de catálogo, AgendaFlow Plus para reservas online, Créditos VectorLab para campañas, MuseText Plus para textos de redes...). Si la frase o las instrucciones no nombran otro negocio, usa Centro Aura. Si se indica otro negocio ficticio (p. ej. una gestoría o una inmobiliaria), adapta servicios, citas o visitas, clientes, herramientas de IA y textos a su sector, y su nombre encabeza el contexto de Pantalla.",
   ].join("\n"),

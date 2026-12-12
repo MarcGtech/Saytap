@@ -254,7 +254,7 @@ export async function POST(req: Request) {
         const ctrlSavant = new AbortController();
         const res = await abrirSavant(mensaje, AbortSignal.any([req.signal, ctrlSavant.signal]), sistema);
         stream = await conPrimerTexto(sseATexto(res, textoOpenAI), TIMEOUT_SAVANT_MS, () => ctrlSavant.abort());
-        console.info("[voz-a-interfaz] savant: primer texto en " + (Date.now() - t0) + " ms");
+        console.info("[saytap] savant: primer texto en " + (Date.now() - t0) + " ms");
         motor = { nombre: "savant", modelo: MODELO_SAVANT };
       } catch (e) {
         fallos.push("savant: " + (e as Error).message);
@@ -275,11 +275,11 @@ export async function POST(req: Request) {
   }
 
   if (!stream || !motor) {
-    console.warn("[voz-a-interfaz] usando respaldo:", fallos.join(" | "));
+    console.warn("[saytap] usando respaldo:", fallos.join(" | "));
     stream = streamRespaldo(edicion ? editarRespaldo(programaActual, texto) : programaRespaldo(caso, contextoLargo, reglas, negocio.nombre));
     motor = { nombre: "respaldo", modelo: "programa-local", motivo: fallos.join(" | ").slice(0, 180) };
   } else if (fallos.length) {
-    console.warn("[voz-a-interfaz] avisos:", fallos.join(" | "));
+    console.warn("[saytap] avisos:", fallos.join(" | "));
   }
 
   return new Response(stream, {

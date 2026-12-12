@@ -238,7 +238,7 @@ export default function VozApp({ hasVideo = false }: { hasVideo?: boolean }) {
         <div className="barra-dentro">
           <div className="marca">
             <span className="marca-logo" aria-hidden="true"><span /><span /><span /></span>
-            <span className="marca-texto">Voz a Interfaz</span>
+            <span className="marca-texto">Saytap</span>
           </div>
           <div className="vista-seg" role="tablist" aria-label="Vista" data-vista={vista}>
             <span className="vista-pastilla" aria-hidden="true" />

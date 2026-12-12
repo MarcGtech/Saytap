@@ -1,5 +1,5 @@
 {
-  "name": "voz-a-interfaz",
+  "name": "saytap",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -39,6 +39,6 @@
   "description": "Habla 3 segundos y OpenUI dibuja la pantalla exacta para actuar. Sin chat.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AnaGuiDev/voz-a-interfaz"
+    "url": "https://github.com/MarcGtech/Saytap"
   }
 }
