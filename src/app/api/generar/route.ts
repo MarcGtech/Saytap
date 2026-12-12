@@ -7,6 +7,7 @@ import { historialMovimientos, historialResenas } from "@/lib/historial";
 import { casoDePrograma, detectarCaso, editarRespaldo, programaRespaldo } from "@/lib/programas";
 import { normalizarIdioma, type Idioma } from "@/lib/idioma";
 import { negocioPorId, textosNegocio } from "@/lib/negocios";
+import { limpiarNombresEn, streamNombresEn } from "@/lib/nombres-en";
 import { promptOptionsPara } from "@/lib/prompt-options";
 
 export const runtime = "nodejs";
@@ -135,9 +136,9 @@ function hoy(idioma: Idioma): string {
 function sistemaCon(reglas: string[], negocio: { nombre: string; sector: string }, idioma: Idioma): string {
   const en = idioma === "en";
   let s = SISTEMAS[idioma];
-  if (negocio.nombre !== "Centro Aura") {
+  if (negocio.nombre !== (en ? "Aura Studio" : "Centro Aura")) {
     s += en
-      ? "\n\nBUSINESS FOR THIS REQUEST: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", fictional). Use it instead of Centro Aura: adapt services, appointments or viewings, clients, AI tools, amounts and texts to that sector, and start the Pantalla context with \"" + negocio.nombre + "\". Write everything in English."
+      ? "\n\nBUSINESS FOR THIS REQUEST: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", fictional). Use it instead of Aura Studio: adapt services, appointments or viewings, clients, AI tools, amounts and texts to that sector, and start the Pantalla context with \"" + negocio.nombre + "\". Write everything in English."
       : "\n\nNEGOCIO DE ESTA PETICIÓN: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", ficticio). Úsalo en lugar de Centro Aura: adapta servicios, citas o visitas, clientes, herramientas de IA, importes y textos a ese sector, y empieza el contexto de Pantalla por \"" + negocio.nombre + "\".";
   }
   if (en) s += "\n\nLANGUAGE: every visible string must be in natural English. Keep the enum identifiers (cercano, formal, breve, cafe, descuento, ninguno, suscripcion, creditos, mantener, cancelar, usar, alto, medio, bajo) exactly as they are.";
@@ -336,7 +337,7 @@ export async function POST(req: Request) {
   const en = idioma === "en";
   const negocio = { id: negocioPorId(cuerpo.negocio).id, ...textosNegocio(negocioPorId(cuerpo.negocio), idioma) };
   const sistema = sistemaCon(reglas, negocio, idioma);
-  const aNegocio = (s: string) => (negocio.nombre === "Centro Aura" ? s : s.split("Centro Aura").join(negocio.nombre).replace("centro de estética", negocio.sector.toLowerCase()).replace("an aesthetics center", "a " + negocio.sector.toLowerCase() + " business"));
+  const aNegocio = (s: string) => (negocio.nombre === (en ? "Aura Studio" : "Centro Aura") ? s : s.split(en ? "Aura Studio" : "Centro Aura").join(negocio.nombre).replace("centro de estética", negocio.sector.toLowerCase()).replace("an aesthetics center", "a " + negocio.sector.toLowerCase() + " business").replace("an aesthetics studio", "a " + negocio.sector.toLowerCase() + " business"));
 
   let mensaje = en
     ? "Today is " + hoy(idioma) + ".\nUser phrase (dictated by voice): «" + texto + "»\nWrite every visible string in English."
@@ -372,7 +373,7 @@ export async function POST(req: Request) {
   const acierto = cacheLeer(claveCache);
   let limitado = false;
   if (acierto) {
-    stream = streamRespaldo(acierto.texto, 90, 6);
+    stream = streamRespaldo(en ? limpiarNombresEn(acierto.texto) : acierto.texto, 90, 6);
     motor = acierto.motor;
     fuente = "cache";
   } else if (process.env.FORZAR_RESPALDO === "1") {
@@ -421,6 +422,8 @@ export async function POST(req: Request) {
       }
     }
   }
+
+  if (en && stream) stream = streamNombresEn(stream);
 
   if (stream && motor && fuente === "live") {
     const infoMotor = motor;

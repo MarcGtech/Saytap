@@ -10,6 +10,7 @@ function prng(semilla: number) {
   };
 }
 
+const NOMBRES_EN = ["Hannah M.", "Daniel B.", "Claire B.", "Liam F.", "Maya P.", "Noah P.", "Ethan R.", "Chloe H.", "Owen G.", "Rachel K.", "David T.", "Sophie W.", "James W.", "Olivia G.", "Samuel R.", "Grace C.", "Henry W.", "Amelia S.", "Lucas B.", "Emily C."];
 const NOMBRES = ["Laura M.", "Carlos R.", "Marta V.", "Diego S.", "Lucía P.", "Andrés G.", "Elena T.", "Raúl B.", "Nuria C.", "Sergio L.", "Paula H.", "Javier O.", "Irene F.", "Óscar D.", "Clara N.", "Tomás E.", "Alba R.", "Víctor A.", "Sara Q.", "Mario J."];
 const PLANTILLAS: { e: number; t: string }[] = [
   { e: 5, t: "El ritual corporal fue relajante y la piel quedó luminosa." },
@@ -48,12 +49,12 @@ export function historialResenas(n = 60, idioma: Idioma = "es"): string {
   const lineas: string[] = [];
   for (let i = 0; i < n; i++) {
     const p = (en ? PLANTILLAS_EN : PLANTILLAS)[Math.floor(r() * PLANTILLAS.length)];
-    const nombre = NOMBRES[Math.floor(r() * NOMBRES.length)];
+    const nombre = (en ? NOMBRES_EN : NOMBRES)[Math.floor(r() * NOMBRES.length)];
     const mes = (en ? MESES_EN : MESES)[Math.min(11, Math.floor((i / n) * 12))];
     const dia = 1 + Math.floor(r() * 28);
     lineas.push((i + 1) + ". " + (en ? mes + " " + dia : dia + " " + mes) + " 2026 · " + nombre + " · " + p.e + "★ · " + p.t);
   }
-  return (en ? "HISTORY (fictional reviews of Centro Aura, an aesthetics center, 2026):\n" : "HISTORIAL (reseñas ficticias de Centro Aura, centro de estética, 2026):\n") + lineas.join("\n");
+  return (en ? "HISTORY (fictional reviews of Aura Studio, an aesthetics studio, 2026):\n" : "HISTORIAL (reseñas ficticias de Centro Aura, centro de estética, 2026):\n") + lineas.join("\n");
 }
 
 const SERVICIOS_EN: Record<string, string> = {
@@ -85,6 +86,6 @@ export function historialMovimientos(idioma: Idioma = "es"): string {
       lineas.push(en ? m + " " + (3 + si * 3) + " 2026 · " + nombre + " · -€" + s.c + ".00 · usage this month " + s.uso[mi] + "%" : (3 + si * 3) + " " + m + " 2026 · " + s.n + " · -" + s.c + ",00 € · uso del mes " + s.uso[mi] + "%");
     });
   });
-  if (en) return "HISTORY (fictional Centro Aura charges for AI subscriptions and credits, Jul-Dec 2026; the VectorLab credits expire on Sun Dec 13):\n" + lineas.join("\n");
+  if (en) return "HISTORY (fictional Aura Studio charges for AI subscriptions and credits, Jul-Dec 2026; the VectorLab credits expire on Sun Dec 13):\n" + lineas.join("\n");
   return "HISTORIAL (cargos ficticios de Centro Aura en suscripciones y créditos de IA, jul-dic 2026; los créditos VectorLab caducan el dom 13 dic):\n" + lineas.join("\n");
 }

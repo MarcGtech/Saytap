@@ -31,11 +31,11 @@ const DemoVideoStage = forwardRef<HTMLVideoElement, Props>(function DemoVideoSta
               <div className="poster-mock" aria-hidden="true">
                 <div className="pm-voz">
                   <span className="pm-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" /></svg></span>
-                  <span className="pm-frase">{t("Respóndele a Laura por su reseña de 3 estrellas: tono cercano y un tratamiento gratis.", "Reply to Laura's 3-star review: warm tone and a free treatment.")}</span>
+                  <span className="pm-frase">{t("Respóndele a Laura por su reseña de 3 estrellas: tono cercano y un tratamiento gratis.", "Reply to Hannah's 3-star review: warm tone and a free treatment.")}</span>
                 </div>
                 <div className="pm-tarjeta">
-                  <div className="pm-cab"><b>{t("Centro Aura · Estética", "Centro Aura · Aesthetics")}</b><span className="pm-pill">Gemini · {t("1,7 s", "1.7 s")}</span></div>
-                  <div className="pm-resena"><span className="pm-av">L</span><span><b>Laura M.</b> <em>★★★☆☆</em><br />{t("«Piel genial, pero esperé 25 minutos el sábado.»", "“Great skin results, but I waited 25 minutes on Saturday.”")}</span></div>
+                  <div className="pm-cab"><b>{t("Centro Aura · Estética", "Aura Studio · Aesthetics")}</b><span className="pm-pill">Gemini · {t("1,7 s", "1.7 s")}</span></div>
+                  <div className="pm-resena"><span className="pm-av">{t("L", "H")}</span><span><b>{t("Laura M.", "Hannah M.")}</b> <em>★★★☆☆</em><br />{t("«Piel genial, pero esperé 25 minutos el sábado.»", "“Great skin results, but I waited 25 minutes on Saturday.”")}</span></div>
                   <div className="pm-seg"><span>{t("Cercano", "Warm")}</span><span className="on">Formal</span><span>{t("Breve", "Brief")}</span></div>
                   <div className="pm-seg pm-seg2"><span className="on">{t("Tratamiento gratis", "Free treatment")}</span><span>{t("15 % descuento", "15% off")}</span><span>{t("Sin oferta", "No offer")}</span></div>
                   <div className="pm-botones"><span className="pm-sec">{t("Copiar", "Copy")}</span><span className="pm-pri">{t("Aprobar y publicar", "Approve and publish")}</span></div>

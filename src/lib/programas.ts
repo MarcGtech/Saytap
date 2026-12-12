@@ -49,24 +49,24 @@ export const PROGRAMA_TURNO = [
 /* ---------- English ---------- */
 
 export const PROGRAMA_RESENA_EN = [
-  'root = Pantalla("Reply to review", "Centro Aura · Google review", [resena])',
-  'resena = RespuestaResena("Centro Aura", "Laura Méndez", 3, "Saturday, Dec 5, 2026", "The facial cleanse left my skin glowing, but on Saturday I had to wait almost 25 minutes even though I arrived on time for my appointment and nobody told us anything. A shame, because the care and the results are among the best in the neighborhood.", "Saturday\'s wait", "We are so sorry you had to wait that long on Saturday: two long appointments overlapped and we did not let you know in time. We have already reorganized our Saturday schedule so it does not happen again.", "We sincerely apologize for the wait you experienced last Saturday. Two long services overlapped and we did not communicate this as we should have; we have already reorganized the Saturday schedule.", "cercano", "cafe")',
+  'root = Pantalla("Reply to review", "Aura Studio · Google review", [resena])',
+  'resena = RespuestaResena("Aura Studio", "Hannah Miller", 3, "Saturday, Dec 5, 2026", "The facial cleanse left my skin glowing, but on Saturday I had to wait almost 25 minutes even though I arrived on time for my appointment and nobody told us anything. A shame, because the care and the results are among the best in the neighborhood.", "Saturday\'s wait", "We are so sorry you had to wait that long on Saturday: two long appointments overlapped and we did not let you know in time. We have already reorganized our Saturday schedule so it does not happen again.", "We sincerely apologize for the wait you experienced last Saturday. Two long services overlapped and we did not communicate this as we should have; we have already reorganized the Saturday schedule.", "cercano", "cafe")',
 ].join("\n");
 
 export const PROGRAMA_AGENDA_EN = [
-  'root = Pantalla("Reschedule slot", "Centro Aura · today", [agenda])',
-  'agenda = AgendaHueco("Centro Aura", "Saturday Dec 12", "11:00", 60, "Carlos Ruiz", "Facial cleanse", [c1, c2, c3, c4], [k1, k2, k3])',
-  'c1 = Cita("09:00", "10:00", "Marta Vega", "Facial cleanse")',
-  'c2 = Cita("10:00", "11:00", "Pablo Iriarte", "Skin assessment and peel")',
-  'c3 = Cita("12:00", "13:30", "Nerea Castillo", "Anti-aging facial")',
-  'c4 = Cita("13:30", "14:00", "Iván Lozano", "Event makeup")',
-  'k1 = Candidato("Diego Soto", "Facial cleanse", 60, "Tue Dec 15, 4:00 PM", "alto", "Same service and length; asked to move up if anything opened.")',
-  'k2 = Candidato("Sofía Arranz", "Hydrating treatment", 45, "Thu Dec 17, 9:30 AM", "medio", "Fits in 45 min with 15 min to spare.")',
-  'k3 = Candidato("Hugo Prieto", "Full body ritual", 180, "Mon Dec 21, 8:00 AM", "bajo", "Does not fit: needs about 3 hours of work.")',
+  'root = Pantalla("Reschedule slot", "Aura Studio · today", [agenda])',
+  'agenda = AgendaHueco("Aura Studio", "Saturday Dec 12", "11:00", 60, "Daniel Brooks", "Facial cleanse", [c1, c2, c3, c4], [k1, k2, k3])',
+  'c1 = Cita("09:00", "10:00", "Claire Bennett", "Facial cleanse")',
+  'c2 = Cita("10:00", "11:00", "Liam Foster", "Skin assessment and peel")',
+  'c3 = Cita("12:00", "13:30", "Maya Patel", "Anti-aging facial")',
+  'c4 = Cita("13:30", "14:00", "Noah Parker", "Event makeup")',
+  'k1 = Candidato("Ethan Ross", "Facial cleanse", 60, "Tue Dec 15, 4:00 PM", "alto", "Same service and length; asked to move up if anything opened.")',
+  'k2 = Candidato("Chloe Hayes", "Hydrating treatment", 45, "Thu Dec 17, 9:30 AM", "medio", "Fits in 45 min with 15 min to spare.")',
+  'k3 = Candidato("Owen Grant", "Full body ritual", 180, "Mon Dec 21, 8:00 AM", "bajo", "Does not fit: needs about 3 hours of work.")',
 ].join("\n");
 
 export const PROGRAMA_SUSCRIPCIONES_EN = [
-  'root = Pantalla("Monthly spend", "Centro Aura · renewing or expiring Dec 13-18", [plan])',
+  'root = Pantalla("Monthly spend", "Aura Studio · renewing or expiring Dec 13-18", [plan])',
   'plan = PlanAhorro("This week", [s1, s2, s3, s4, s5])',
   's1 = Suscripcion("VectorLab Credits", "creditos", 25, "Sun Dec 13", 30, "1,750 of 2,500 campaign credits unused", "usar")',
   's2 = Suscripcion("SynthVoice Pro", "suscripcion", 22, "Mon Dec 14", 12, "7 of 60 voice minutes used for social audio", "cancelar")',
@@ -76,16 +76,16 @@ export const PROGRAMA_SUSCRIPCIONES_EN = [
 ].join("\n");
 
 export const PROGRAMA_HALLAZGOS_RESENAS_EN = [
-  'root = Pantalla("Reply to review", "Centro Aura · 60 reviews analyzed", [hz, resena])',
-  'hz = Hallazgos("What your customers keep saying", "60 fictional Centro Aura reviews, Jan to Dec 2026", [h1, h2, h3])',
+  'root = Pantalla("Reply to review", "Aura Studio · 60 reviews analyzed", [hz, resena])',
+  'hz = Hallazgos("What your customers keep saying", "60 fictional Aura Studio reviews, Jan to Dec 2026", [h1, h2, h3])',
   'h1 = Hallazgo("Saturday waits", "14 of 60", "Wait complaints cluster on Saturdays from 10 am to 12 pm.", "Add staff Sat 10-12")',
   'h2 = Hallazgo("Irritation after peels", "9 of 60", "Some clients notice irritation in the days after a peel.", "Review peel protocol")',
   'h3 = Hallazgo("Body ritual, most loved", "31 of 60", "The body ritual appears in half of the 5-star reviews.", "Feature it on social")',
 ].join("\n") + "\n" + PROGRAMA_RESENA_EN.split("\n")[1];
 
 export const PROGRAMA_TURNO_EN = [
-  'root = Pantalla("Catch me up", "Centro Aura · today\'s shift, Saturday Dec 12", [turno, resena, agenda, plan])',
-  'turno = ResumenTurno("Your shift, on track", "Laura\'s review, the 11:00 slot and this week\'s spending")',
+  'root = Pantalla("Catch me up", "Aura Studio · today\'s shift, Saturday Dec 12", [turno, resena, agenda, plan])',
+  'turno = ResumenTurno("Your shift, on track", "Hannah\'s review, the 11:00 slot and this week\'s spending")',
   PROGRAMA_RESENA_EN.split("\n")[1],
   ...PROGRAMA_AGENDA_EN.split("\n").slice(1),
   ...PROGRAMA_SUSCRIPCIONES_EN.split("\n").slice(1),
@@ -181,5 +181,24 @@ export function programaRespaldo(caso: Caso, contextoLargo = false, reglas: stri
   else p = contextoLargo ? (en ? PROGRAMA_HALLAZGOS_RESENAS_EN : PROGRAMA_HALLAZGOS_RESENAS) : en ? PROGRAMA_RESENA_EN : PROGRAMA_RESENA;
   // Las reglas de Centro Aura también se aplican en el respaldo (tono y gesto de las reseñas).
   for (const r of reglas) p = ajustarResena(p, r);
-  return negocio === "Centro Aura" ? p : p.split("Centro Aura").join(negocio);
+  const base = en ? "Aura Studio" : "Centro Aura";
+  if (negocio === base) return p;
+  p = p.split(base).join(negocio);
+  // En inglés, los otros negocios tienen sus propios clientes ficticios con nombres naturales.
+  const clientes = en ? CLIENTES_EN[negocio] : undefined;
+  if (clientes) for (const [de, a] of Object.entries(clientes)) p = p.split(de).join(a);
+  return p;
 }
+
+const CLIENTES_EN: Record<string, Record<string, string>> = {
+  "North Advisory": {
+    "Hannah Miller": "David Turner", "Hannah's review": "David's review",
+    "Daniel Brooks": "Rachel Kim", "Claire Bennett": "James Walker", "Liam Foster": "Olivia Grant", "Maya Patel": "Samuel Reed", "Noah Parker": "Grace Coleman",
+    "Ethan Ross": "Henry Walsh", "Chloe Hayes": "Amelia Scott", "Owen Grant": "Lucas Bennett",
+  },
+  "Oakwood Realty": {
+    "Hannah Miller": "Sophie Ward", "Hannah's review": "Sophie's review",
+    "Daniel Brooks": "Jack Turner", "Claire Bennett": "Emily Carter", "Liam Foster": "Nathan Hughes", "Maya Patel": "Ava Mitchell", "Noah Parker": "Benjamin Clark",
+    "Ethan Ross": "Harper Lewis", "Chloe Hayes": "Logan Price", "Owen Grant": "Ella Morgan",
+  },
+};
