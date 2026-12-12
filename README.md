@@ -74,4 +74,4 @@ App Next.js estándar: importa [MarcGtech/Saytap](https://github.com/MarcGtech/S
 
 ## Autoría y licencia
 
-Marco Guilla · Ana Gui. Licencia [Apache-2.0](./LICENSE).
+MarcGtech. Licencia [Apache-2.0](./LICENSE).

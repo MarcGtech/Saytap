@@ -35,7 +35,7 @@
     "unrs-resolver": true
   },
   "license": "Apache-2.0",
-  "author": "Marco Guilla (AnaGuiDev) <tsavariado@gmail.com>",
+  "author": "MarcGtech",
   "description": "Habla 3 segundos y OpenUI dibuja la pantalla exacta para actuar. Sin chat.",
   "repository": {
     "type": "git",

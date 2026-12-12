@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Saytap · Di una frase y toca",
   description: DESCRIPCION,
   applicationName: "Saytap",
-  authors: [{ name: "Marco Guilla (AnaGuiDev)", url: "https://github.com/MarcGtech" }],
+  authors: [{ name: "MarcGtech", url: "https://github.com/MarcGtech" }],
   keywords: ["Saytap", "OpenUI", "Burn The Chat", "generative UI", "voz", "SubQ Savant", "Gemini"],
   alternates: { canonical: "https://saytap.tech" },
   openGraph: {

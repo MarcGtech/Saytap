@@ -377,7 +377,7 @@ export default function VozApp({ hasVideo = false }: { hasVideo?: boolean }) {
 
       <footer className="pie">
         <span>Datos 100% ficticios · Hecho con OpenUI</span>
-        <span>Apache-2.0 · Marco Guilla (AnaGuiDev)</span>
+        <span>Apache-2.0 · MarcGtech</span>
       </footer>
     </div>
   );
