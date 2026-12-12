@@ -42,6 +42,8 @@ const MODELOS_GEMINI = Array.from(new Set([
   "gemini-flash-lite-latest",
 ]));
 const MODELO_SAVANT = process.env.SAVANT_MODEL || "subq-savant-latest";
+// Vertex AI Express: cuota aparte de Google AI Studio; entra si todos los modelos de AI Studio fallan (429, 5xx, timeout).
+const MODELOS_VERTEX = (process.env.VERTEX_MODEL || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash").split(",").map((s) => s.trim()).filter(Boolean);
 
 type Motor = { nombre: "gemini" | "savant" | "respaldo"; modelo: string; motivo?: string };
 type Extractor = (json: unknown) => string;
@@ -136,10 +138,12 @@ function sistemaCon(reglas: string[], negocio: { nombre: string; sector: string 
     "\nEjemplos: si una regla fija tono o gesto de las reseñas, usa esos valores en las props tono y gesto de RespuestaResena; si fija criterios de agenda o gastos, refléjalos en el orden de candidatos y en las recomendaciones.";
 }
 
-async function abrirGemini(modelo: string, mensaje: string, signal: AbortSignal, sistema = SYSTEM): Promise<Response> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new ErrorRecuperable("sin GEMINI_API_KEY");
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelo) + ":streamGenerateContent?alt=sse";
+async function abrirGemini(modelo: string, mensaje: string, signal: AbortSignal, sistema = SYSTEM, vertex = false): Promise<Response> {
+  const key = vertex ? process.env.VERTEX_API_KEY : process.env.GEMINI_API_KEY;
+  if (!key) throw new ErrorRecuperable(vertex ? "sin VERTEX_API_KEY" : "sin GEMINI_API_KEY");
+  const url = vertex
+    ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + encodeURIComponent(modelo) + ":streamGenerateContent?alt=sse"
+    : "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelo) + ":streamGenerateContent?alt=sse";
   let res: Response;
   try {
     res = await fetch(url, {
@@ -364,25 +368,30 @@ export async function POST(req: Request) {
         fallos.push("savant: " + m);
       }
     }
-    for (const modelo of MODELOS_GEMINI) {
+    const cadena: { modelo: string; vertex: boolean }[] = [
+      ...MODELOS_GEMINI.map((modelo) => ({ modelo, vertex: false })),
+      ...(process.env.VERTEX_API_KEY ? MODELOS_VERTEX.map((modelo) => ({ modelo, vertex: true })) : []),
+    ];
+    for (const { modelo, vertex } of cadena) {
+      const idFrio = (vertex ? "vertex:" : "") + modelo;
       if (stream) break;
-      if (enfriado(modelo)) {
-        fallos.push(modelo + ": en enfriamiento por 429");
+      if (enfriado(idFrio)) {
+        fallos.push(idFrio + ": en enfriamiento por 429");
         continue;
       }
       if (resta() < 2500) {
-        fallos.push(modelo + ": sin presupuesto de tiempo");
+        fallos.push(idFrio + ": sin presupuesto de tiempo");
         break;
       }
       const ctrl = new AbortController();
       try {
-        const res = await abrirGemini(modelo, mensaje, AbortSignal.any([req.signal, ctrl.signal, AbortSignal.timeout(Math.max(1500, resta()))]), sistema);
+        const res = await abrirGemini(modelo, mensaje, AbortSignal.any([req.signal, ctrl.signal, AbortSignal.timeout(Math.max(1500, resta()))]), sistema, vertex);
         stream = await conPrimerTexto(sseATexto(res, textoGemini), Math.min(TIMEOUT_GEMINI_MS, Math.max(1500, resta())), () => ctrl.abort());
-        motor = { nombre: "gemini", modelo };
+        motor = { nombre: "gemini", modelo: (vertex ? "vertex/" : "") + modelo };
       } catch (e) {
         const m = (e as Error).message;
-        if (m.includes("HTTP 429") || m.includes("HTTP 404")) enfriamiento.set(modelo, Date.now() + ENFRIAMIENTO_429_MS);
-        fallos.push(modelo + ": " + m);
+        if (m.includes("HTTP 429") || m.includes("HTTP 404")) enfriamiento.set(idFrio, Date.now() + ENFRIAMIENTO_429_MS);
+        fallos.push(idFrio + ": " + m);
       }
     }
   }
