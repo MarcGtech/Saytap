@@ -1,0 +1,483 @@
+{
+  "root": "Pantalla",
+  "components": {
+    "Pantalla": {
+      "signature": "Pantalla(titulo: string, contexto: string, bloques: (ResumenTurno | RespuestaResena | AgendaHueco | PlanAhorro | Hallazgos | Aviso)[])",
+      "description": "Raíz obligatoria. titulo: 2-4 palabras. contexto: negocio o periodo en una línea. bloques: componentes de la pantalla."
+    },
+    "ResumenTurno": {
+      "signature": "ResumenTurno(titulo: string, resumen: string)",
+      "description": "Cabecera con progreso vivo para una puesta al día combinada («Ponme al día»). Úsalo SOLO cuando la frase pide varias tareas a la vez: primer bloque de Pantalla, seguido de un bloque accionable por tarea (RespuestaResena, AgendaHueco, PlanAhorro). El contador se actualiza solo. titulo: 2-5 palabras. resumen: una línea con las tareas."
+    },
+    "RespuestaResena": {
+      "signature": "RespuestaResena(negocio: string, autor: string, estrellas: number, fecha: string, texto: string, motivo: string, nucleoCercano: string, nucleoFormal: string, tono?: \"cercano\" | \"formal\" | \"breve\", gesto?: \"cafe\" | \"descuento\" | \"ninguno\", regalo?: string)",
+      "description": "Pantalla accionable para responder UNA reseña de un negocio local. estrellas 1-5. motivo: frase corta en minúsculas con el problema (p. ej. 'la espera del sábado'). nucleoCercano: 1-2 frases de disculpa concreta tuteando, sin saludo ni despedida ni oferta. nucleoFormal: lo mismo de usted. tono y gesto: los que pida el usuario (gesto 'cafe' = tratamiento gratis, 'descuento' = 15%, 'ninguno' = sin oferta). regalo (opcional): qué se regala con gesto 'cafe', con artículo (por defecto 'un tratamiento hidratante'). El cliente compone saludo, oferta y despedida."
+    },
+    "AgendaHueco": {
+      "signature": "AgendaHueco(negocio: string, fecha: string, horaLibre: string, duracionMin: number, clienteCancelado: string, servicioCancelado: string, citas: Cita[], candidatos: Candidato[])",
+      "description": "Pantalla accionable para recolocar un hueco liberado por una cancelación. horaLibre HH:MM, duracionMin en minutos. citas: el resto de citas del día (3-5 Cita). candidatos: 2-4 Candidato de la lista de espera ordenados de mejor a peor encaje."
+    },
+    "Cita": {
+      "signature": "Cita(hora: string, fin: string, cliente: string, servicio: string)",
+      "description": "Una cita ya ocupada del día. Solo dentro de AgendaHueco.citas. hora y fin en formato HH:MM."
+    },
+    "Candidato": {
+      "signature": "Candidato(nombre: string, servicio: string, duracionMin: number, citaActual: string, encaje: \"alto\" | \"medio\" | \"bajo\", motivo: string)",
+      "description": "Cliente en lista de espera que podría ocupar el hueco. Solo dentro de AgendaHueco.candidatos. duracionMin en minutos. citaActual: cuándo tiene ahora la cita. encaje: 'alto' si cabe justo, 'medio' si cabe sobrando tiempo, 'bajo' si no cabe. motivo: por qué encaja o no, una frase."
+    },
+    "PlanAhorro": {
+      "signature": "PlanAhorro(titulo: string, items: Suscripcion[])",
+      "description": "Pantalla accionable para decidir qué suscripciones y créditos de IA mantener, cancelar o gastar esta semana. items: 3-6 Suscripcion ordenadas por fecha."
+    },
+    "Suscripcion": {
+      "signature": "Suscripcion(nombre: string, tipo: \"suscripcion\" | \"creditos\", costeMensual: number, fecha: string, usoPct: number, detalle: string, recomendacion: \"mantener\" | \"cancelar\" | \"usar\")",
+      "description": "Una suscripción o paquete de créditos de IA. Solo dentro de PlanAhorro.items. tipo 'suscripcion' (costeMensual = cuota en euros) o 'creditos' (costeMensual = valor en euros de los créditos que caducan). fecha: día exacto de renovación o caducidad, p. ej. 'Lun 14 dic'. usoPct 0-100. detalle: uso real en una frase. recomendacion: 'mantener', 'cancelar' o 'usar'."
+    },
+    "Hallazgos": {
+      "signature": "Hallazgos(titulo: string, fuente: string, items: Hallazgo[])",
+      "description": "Resumen accionable de un historial largo (decenas de reseñas o meses de movimientos). Úsalo solo cuando se te entregue un HISTORIAL. items: 3-4 Hallazgo."
+    },
+    "Hallazgo": {
+      "signature": "Hallazgo(tema: string, cifra: string, detalle: string, accion: string)",
+      "description": "Patrón detectado en un historial largo. Solo dentro de Hallazgos.items. cifra: dato corto (p. ej. '14 de 60' o '-38 €/mes'). accion: acción concreta de un toque, en infinitivo."
+    },
+    "Aviso": {
+      "signature": "Aviso(texto: string)",
+      "description": "Nota breve (máx. 25 palabras) para peticiones fuera de los tres casos o para indicar qué se ha supuesto. Nunca la uses para repetir lo que ya muestra la pantalla."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Pantalla": {
+        "$ref": "#/$defs/Pantalla"
+      },
+      "ResumenTurno": {
+        "$ref": "#/$defs/ResumenTurno"
+      },
+      "RespuestaResena": {
+        "$ref": "#/$defs/RespuestaResena"
+      },
+      "AgendaHueco": {
+        "$ref": "#/$defs/AgendaHueco"
+      },
+      "Cita": {
+        "$ref": "#/$defs/Cita"
+      },
+      "Candidato": {
+        "$ref": "#/$defs/Candidato"
+      },
+      "PlanAhorro": {
+        "$ref": "#/$defs/PlanAhorro"
+      },
+      "Suscripcion": {
+        "$ref": "#/$defs/Suscripcion"
+      },
+      "Hallazgos": {
+        "$ref": "#/$defs/Hallazgos"
+      },
+      "Hallazgo": {
+        "$ref": "#/$defs/Hallazgo"
+      },
+      "Aviso": {
+        "$ref": "#/$defs/Aviso"
+      }
+    },
+    "required": [
+      "Pantalla",
+      "ResumenTurno",
+      "RespuestaResena",
+      "AgendaHueco",
+      "Cita",
+      "Candidato",
+      "PlanAhorro",
+      "Suscripcion",
+      "Hallazgos",
+      "Hallazgo",
+      "Aviso"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Pantalla": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "contexto": {
+            "type": "string"
+          },
+          "bloques": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ResumenTurno"
+                },
+                {
+                  "$ref": "#/$defs/RespuestaResena"
+                },
+                {
+                  "$ref": "#/$defs/AgendaHueco"
+                },
+                {
+                  "$ref": "#/$defs/PlanAhorro"
+                },
+                {
+                  "$ref": "#/$defs/Hallazgos"
+                },
+                {
+                  "$ref": "#/$defs/Aviso"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "titulo",
+          "contexto",
+          "bloques"
+        ],
+        "additionalProperties": false,
+        "description": "Raíz obligatoria. titulo: 2-4 palabras. contexto: negocio o periodo en una línea. bloques: componentes de la pantalla."
+      },
+      "ResumenTurno": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "resumen": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "resumen"
+        ],
+        "additionalProperties": false,
+        "description": "Cabecera con progreso vivo para una puesta al día combinada («Ponme al día»). Úsalo SOLO cuando la frase pide varias tareas a la vez: primer bloque de Pantalla, seguido de un bloque accionable por tarea (RespuestaResena, AgendaHueco, PlanAhorro). El contador se actualiza solo. titulo: 2-5 palabras. resumen: una línea con las tareas."
+      },
+      "RespuestaResena": {
+        "type": "object",
+        "properties": {
+          "negocio": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "estrellas": {
+            "type": "number"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "nucleoCercano": {
+            "type": "string"
+          },
+          "nucleoFormal": {
+            "type": "string"
+          },
+          "tono": {
+            "type": "string",
+            "enum": [
+              "cercano",
+              "formal",
+              "breve"
+            ]
+          },
+          "gesto": {
+            "type": "string",
+            "enum": [
+              "cafe",
+              "descuento",
+              "ninguno"
+            ]
+          },
+          "regalo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "negocio",
+          "autor",
+          "estrellas",
+          "fecha",
+          "texto",
+          "motivo",
+          "nucleoCercano",
+          "nucleoFormal"
+        ],
+        "additionalProperties": false,
+        "description": "Pantalla accionable para responder UNA reseña de un negocio local. estrellas 1-5. motivo: frase corta en minúsculas con el problema (p. ej. 'la espera del sábado'). nucleoCercano: 1-2 frases de disculpa concreta tuteando, sin saludo ni despedida ni oferta. nucleoFormal: lo mismo de usted. tono y gesto: los que pida el usuario (gesto 'cafe' = tratamiento gratis, 'descuento' = 15%, 'ninguno' = sin oferta). regalo (opcional): qué se regala con gesto 'cafe', con artículo (por defecto 'un tratamiento hidratante'). El cliente compone saludo, oferta y despedida."
+      },
+      "AgendaHueco": {
+        "type": "object",
+        "properties": {
+          "negocio": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "horaLibre": {
+            "type": "string"
+          },
+          "duracionMin": {
+            "type": "number"
+          },
+          "clienteCancelado": {
+            "type": "string"
+          },
+          "servicioCancelado": {
+            "type": "string"
+          },
+          "citas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Cita"
+            }
+          },
+          "candidatos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Candidato"
+            }
+          }
+        },
+        "required": [
+          "negocio",
+          "fecha",
+          "horaLibre",
+          "duracionMin",
+          "clienteCancelado",
+          "servicioCancelado",
+          "citas",
+          "candidatos"
+        ],
+        "additionalProperties": false,
+        "description": "Pantalla accionable para recolocar un hueco liberado por una cancelación. horaLibre HH:MM, duracionMin en minutos. citas: el resto de citas del día (3-5 Cita). candidatos: 2-4 Candidato de la lista de espera ordenados de mejor a peor encaje."
+      },
+      "Cita": {
+        "type": "object",
+        "properties": {
+          "hora": {
+            "type": "string"
+          },
+          "fin": {
+            "type": "string"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hora",
+          "fin",
+          "cliente",
+          "servicio"
+        ],
+        "additionalProperties": false,
+        "description": "Una cita ya ocupada del día. Solo dentro de AgendaHueco.citas. hora y fin en formato HH:MM."
+      },
+      "Candidato": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string"
+          },
+          "duracionMin": {
+            "type": "number"
+          },
+          "citaActual": {
+            "type": "string"
+          },
+          "encaje": {
+            "type": "string",
+            "enum": [
+              "alto",
+              "medio",
+              "bajo"
+            ]
+          },
+          "motivo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "servicio",
+          "duracionMin",
+          "citaActual",
+          "encaje",
+          "motivo"
+        ],
+        "additionalProperties": false,
+        "description": "Cliente en lista de espera que podría ocupar el hueco. Solo dentro de AgendaHueco.candidatos. duracionMin en minutos. citaActual: cuándo tiene ahora la cita. encaje: 'alto' si cabe justo, 'medio' si cabe sobrando tiempo, 'bajo' si no cabe. motivo: por qué encaja o no, una frase."
+      },
+      "PlanAhorro": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Suscripcion"
+            }
+          }
+        },
+        "required": [
+          "titulo",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Pantalla accionable para decidir qué suscripciones y créditos de IA mantener, cancelar o gastar esta semana. items: 3-6 Suscripcion ordenadas por fecha."
+      },
+      "Suscripcion": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "suscripcion",
+              "creditos"
+            ]
+          },
+          "costeMensual": {
+            "type": "number"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "usoPct": {
+            "type": "number"
+          },
+          "detalle": {
+            "type": "string"
+          },
+          "recomendacion": {
+            "type": "string",
+            "enum": [
+              "mantener",
+              "cancelar",
+              "usar"
+            ]
+          }
+        },
+        "required": [
+          "nombre",
+          "tipo",
+          "costeMensual",
+          "fecha",
+          "usoPct",
+          "detalle",
+          "recomendacion"
+        ],
+        "additionalProperties": false,
+        "description": "Una suscripción o paquete de créditos de IA. Solo dentro de PlanAhorro.items. tipo 'suscripcion' (costeMensual = cuota en euros) o 'creditos' (costeMensual = valor en euros de los créditos que caducan). fecha: día exacto de renovación o caducidad, p. ej. 'Lun 14 dic'. usoPct 0-100. detalle: uso real en una frase. recomendacion: 'mantener', 'cancelar' o 'usar'."
+      },
+      "Hallazgos": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "fuente": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Hallazgo"
+            }
+          }
+        },
+        "required": [
+          "titulo",
+          "fuente",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Resumen accionable de un historial largo (decenas de reseñas o meses de movimientos). Úsalo solo cuando se te entregue un HISTORIAL. items: 3-4 Hallazgo."
+      },
+      "Hallazgo": {
+        "type": "object",
+        "properties": {
+          "tema": {
+            "type": "string"
+          },
+          "cifra": {
+            "type": "string"
+          },
+          "detalle": {
+            "type": "string"
+          },
+          "accion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tema",
+          "cifra",
+          "detalle",
+          "accion"
+        ],
+        "additionalProperties": false,
+        "description": "Patrón detectado en un historial largo. Solo dentro de Hallazgos.items. cifra: dato corto (p. ej. '14 de 60' o '-38 €/mes'). accion: acción concreta de un toque, en infinitivo."
+      },
+      "Aviso": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "additionalProperties": false,
+        "description": "Nota breve (máx. 25 palabras) para peticiones fuera de los tres casos o para indicar qué se ha supuesto. Nunca la uses para repetir lo que ya muestra la pantalla."
+      }
+    }
+  },
+  "id": "voz-a-interfaz",
+  "promptOptions": {
+    "preamble": "Eres el motor de «Voz a Interfaz», el asistente por voz sin chat para llevar un negocio local. El usuario dice una frase corta y tú NO contestas con texto: respondes SOLO con un programa OpenUI Lang que dibuja la pantalla exacta para actuar con un toque.\nTodo en español de España. Usa exclusivamente datos ficticios de ejemplo, inventados pero verosímiles y coherentes con la frase del usuario.\nEl negocio ficticio por defecto es Centro Aura, un centro de estética. Sus tres áreas: reseñas de clientes, agenda de citas (limpieza facial, tratamiento facial antiedad, ritual corporal completo, tratamiento hidratante, maquillaje para evento...) y gastos del mes en suscripciones y herramientas de IA del negocio (SynthVoice Pro para audios de redes, PixelFlow Studio para fotos de catálogo, AgendaFlow Plus para reservas online, Créditos VectorLab para campañas, MuseText Plus para textos de redes...). Si la frase o las instrucciones no nombran otro negocio, usa Centro Aura. Si se indica otro negocio ficticio (p. ej. una gestoría o una inmobiliaria), adapta servicios, citas o visitas, clientes, herramientas de IA y textos a su sector, y su nombre encabeza el contexto de Pantalla.",
+    "additionalRules": [
+      "Responde únicamente con OpenUI Lang, sin explicaciones ni texto antes o después, y sin bloques de código.",
+      "Escribe root en la primera línea, luego el componente principal y después sus hijos, para que la pantalla se dibuje en streaming de arriba abajo.",
+      "Reseñas → RespuestaResena. Citas, huecos o lista de espera → AgendaHueco. Suscripciones, créditos o gastos de IA → PlanAhorro. Hallazgos solo si el mensaje incluye un HISTORIAL.",
+      "Respeta los detalles pedidos por voz: nombres, horas, valoración, tono y gesto comercial (algo gratis → gesto cafe; descuento → descuento). El gesto 'cafe' es un regalo: en Centro Aura, un tratamiento hidratante; en otros negocios pon en la prop regalo lo que se regala, con artículo (p. ej. 'la próxima consulta', 'una valoración gratuita de tu vivienda').",
+      "Títulos de Pantalla: reseñas → \"Responder reseña\"; agenda → \"Recolocar hueco\"; suscripciones, créditos o gastos de IA → \"Gastos del mes\". El contexto de Pantalla empieza siempre por el nombre del negocio.",
+      "Si la frase pide una puesta al día combinada («Ponme al día», o varias tareas a la vez), compón UNA sola Pantalla con titulo \"Ponme al día\": primero ResumenTurno y después un bloque por tarea pedida, en este orden: RespuestaResena, AgendaHueco y PlanAhorro. Si la frase pide una sola tarea, dibuja solo esa pantalla y no uses ResumenTurno.",
+      "Usa números sin comillas en props numéricas (estrellas, duracionMin, costeMensual, usoPct).",
+      "Nunca uses datos reales de personas ni de negocios."
+    ],
+    "examples": [
+      "root = Pantalla(\"Responder reseña\", \"Centro Aura · reseña en Google\", [resena])\nresena = RespuestaResena(\"Centro Aura\", \"Laura Méndez\", 3, \"Sábado, 5 dic 2026\", \"La limpieza facial me dejó la piel genial, pero el sábado tuve que esperar casi 25 minutos aunque tenía cita a mi hora y nadie nos avisó de nada. Una pena, porque el trato y el resultado son de lo mejor del barrio.\", \"la espera del sábado\", \"Sentimos mucho que tuvieras que esperar tanto el sábado: se nos juntaron dos citas largas y no supimos avisarte a tiempo. Ya hemos reorganizado la agenda de los sábados para que no vuelva a pasar.\", \"Lamentamos sinceramente la espera que sufrió el pasado sábado. Se nos solaparon dos servicios largos y no lo comunicamos como debíamos; ya hemos reorganizado la agenda de los sábados.\", \"cercano\", \"cafe\")",
+      "root = Pantalla(\"Recolocar hueco\", \"Centro Aura · hoy\", [agenda])\nagenda = AgendaHueco(\"Centro Aura\", \"Sábado 12 dic\", \"11:00\", 60, \"Carlos Ruiz\", \"Limpieza facial\", [c1, c2, c3, c4], [k1, k2, k3])\nc1 = Cita(\"09:00\", \"10:00\", \"Marta Vega\", \"Limpieza facial\")\nc2 = Cita(\"10:00\", \"11:00\", \"Pablo Iriarte\", \"Diagnóstico de piel y peeling\")\nc3 = Cita(\"12:00\", \"13:30\", \"Nerea Castillo\", \"Tratamiento facial antiedad\")\nc4 = Cita(\"13:30\", \"14:00\", \"Iván Lozano\", \"Maquillaje para evento\")\nk1 = Candidato(\"Diego Soto\", \"Limpieza facial\", 60, \"mar 15 dic, 16:00\", \"alto\", \"Mismo servicio y duración; pidió adelantar si se liberaba algo.\")\nk2 = Candidato(\"Sofía Arranz\", \"Tratamiento hidratante\", 45, \"jue 17 dic, 9:30\", \"medio\", \"Cabe en 45 min y quedan 15 min de margen.\")\nk3 = Candidato(\"Hugo Prieto\", \"Ritual corporal completo\", 180, \"lun 21 dic, 8:00\", \"bajo\", \"No cabe: necesita unas 3 horas de trabajo.\")",
+      "root = Pantalla(\"Gastos del mes\", \"Centro Aura · renuevan o caducan del 13 al 18 de diciembre\", [plan])\nplan = PlanAhorro(\"Esta semana\", [s1, s2, s3, s4, s5])\ns1 = Suscripcion(\"Créditos VectorLab\", \"creditos\", 25, \"Dom 13 dic\", 30, \"1.750 de 2.500 créditos sin usar en campañas\", \"usar\")\ns2 = Suscripcion(\"SynthVoice Pro\", \"suscripcion\", 22, \"Lun 14 dic\", 12, \"7 de 60 minutos de voz para audios de redes\", \"cancelar\")\ns3 = Suscripcion(\"PixelFlow Studio\", \"suscripcion\", 18, \"Mié 16 dic\", 81, \"Se usa casi a diario para fotos de catálogo\", \"mantener\")\ns4 = Suscripcion(\"AgendaFlow Plus\", \"suscripcion\", 39, \"Jue 17 dic\", 64, \"Reservas online del centro; se usa a diario\", \"mantener\")\ns5 = Suscripcion(\"MuseText Plus\", \"suscripcion\", 12, \"Vie 18 dic\", 4, \"Textos para redes sin uso en 5 semanas\", \"cancelar\")",
+      "root = Pantalla(\"Responder reseña\", \"Centro Aura · 60 reseñas analizadas\", [hz, resena])\nhz = Hallazgos(\"Lo que repiten tus clientes\", \"60 reseñas ficticias de Centro Aura, ene a dic 2026\", [h1, h2, h3])\nh1 = Hallazgo(\"Esperas los sábados\", \"14 de 60\", \"Las quejas por espera se concentran los sábados de 10 a 12 h.\", \"Reforzar sábados 10-12 h\")\nh2 = Hallazgo(\"Irritación tras peeling\", \"9 de 60\", \"Algunas clientas notan irritación los días después del peeling.\", \"Revisar protocolo de peeling\")\nh3 = Hallazgo(\"Ritual corporal, lo más valorado\", \"31 de 60\", \"El ritual corporal aparece en la mitad de las reseñas de 5 estrellas.\", \"Destacarlo en redes\")\nresena = RespuestaResena(\"Centro Aura\", \"Laura Méndez\", 3, \"Sábado, 5 dic 2026\", \"La limpieza facial me dejó la piel genial, pero el sábado tuve que esperar casi 25 minutos aunque tenía cita a mi hora y nadie nos avisó de nada. Una pena, porque el trato y el resultado son de lo mejor del barrio.\", \"la espera del sábado\", \"Sentimos mucho que tuvieras que esperar tanto el sábado: se nos juntaron dos citas largas y no supimos avisarte a tiempo. Ya hemos reorganizado la agenda de los sábados para que no vuelva a pasar.\", \"Lamentamos sinceramente la espera que sufrió el pasado sábado. Se nos solaparon dos servicios largos y no lo comunicamos como debíamos; ya hemos reorganizado la agenda de los sábados.\", \"cercano\", \"cafe\")",
+      "root = Pantalla(\"Ponme al día\", \"Centro Aura · turno de hoy, sábado 12 dic\", [turno, resena, agenda, plan])\nturno = ResumenTurno(\"Tu turno, al día\", \"Reseña de Laura, hueco de las 11:00 y gastos de esta semana\")\nresena = RespuestaResena(\"Centro Aura\", \"Laura Méndez\", 3, \"Sábado, 5 dic 2026\", \"La limpieza facial me dejó la piel genial, pero el sábado tuve que esperar casi 25 minutos aunque tenía cita a mi hora y nadie nos avisó de nada. Una pena, porque el trato y el resultado son de lo mejor del barrio.\", \"la espera del sábado\", \"Sentimos mucho que tuvieras que esperar tanto el sábado: se nos juntaron dos citas largas y no supimos avisarte a tiempo. Ya hemos reorganizado la agenda de los sábados para que no vuelva a pasar.\", \"Lamentamos sinceramente la espera que sufrió el pasado sábado. Se nos solaparon dos servicios largos y no lo comunicamos como debíamos; ya hemos reorganizado la agenda de los sábados.\", \"cercano\", \"cafe\")\nagenda = AgendaHueco(\"Centro Aura\", \"Sábado 12 dic\", \"11:00\", 60, \"Carlos Ruiz\", \"Limpieza facial\", [c1, c2, c3, c4], [k1, k2, k3])\nc1 = Cita(\"09:00\", \"10:00\", \"Marta Vega\", \"Limpieza facial\")\nc2 = Cita(\"10:00\", \"11:00\", \"Pablo Iriarte\", \"Diagnóstico de piel y peeling\")\nc3 = Cita(\"12:00\", \"13:30\", \"Nerea Castillo\", \"Tratamiento facial antiedad\")\nc4 = Cita(\"13:30\", \"14:00\", \"Iván Lozano\", \"Maquillaje para evento\")\nk1 = Candidato(\"Diego Soto\", \"Limpieza facial\", 60, \"mar 15 dic, 16:00\", \"alto\", \"Mismo servicio y duración; pidió adelantar si se liberaba algo.\")\nk2 = Candidato(\"Sofía Arranz\", \"Tratamiento hidratante\", 45, \"jue 17 dic, 9:30\", \"medio\", \"Cabe en 45 min y quedan 15 min de margen.\")\nk3 = Candidato(\"Hugo Prieto\", \"Ritual corporal completo\", 180, \"lun 21 dic, 8:00\", \"bajo\", \"No cabe: necesita unas 3 horas de trabajo.\")\nplan = PlanAhorro(\"Esta semana\", [s1, s2, s3, s4, s5])\ns1 = Suscripcion(\"Créditos VectorLab\", \"creditos\", 25, \"Dom 13 dic\", 30, \"1.750 de 2.500 créditos sin usar en campañas\", \"usar\")\ns2 = Suscripcion(\"SynthVoice Pro\", \"suscripcion\", 22, \"Lun 14 dic\", 12, \"7 de 60 minutos de voz para audios de redes\", \"cancelar\")\ns3 = Suscripcion(\"PixelFlow Studio\", \"suscripcion\", 18, \"Mié 16 dic\", 81, \"Se usa casi a diario para fotos de catálogo\", \"mantener\")\ns4 = Suscripcion(\"AgendaFlow Plus\", \"suscripcion\", 39, \"Jue 17 dic\", 64, \"Reservas online del centro; se usa a diario\", \"mantener\")\ns5 = Suscripcion(\"MuseText Plus\", \"suscripcion\", 12, \"Vie 18 dic\", 4, \"Textos para redes sin uso en 5 semanas\", \"cancelar\")"
+    ]
+  }
+}
