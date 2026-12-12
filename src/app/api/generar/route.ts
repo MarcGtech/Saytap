@@ -18,7 +18,15 @@ try {
 }
 
 /** Savant razona antes de escribir: si no llega texto visible en este tiempo, entra Gemini. */
-const TIMEOUT_SAVANT_MS = Number(process.env.SAVANT_TIMEOUT_MS || 45000);
+const TIMEOUT_SAVANT_MS = Number(process.env.SAVANT_TIMEOUT_MS || 18000);
+/** Primer texto de cada modelo Gemini y presupuesto total: Netlify corta las funciones a ~30 s. */
+const TIMEOUT_GEMINI_MS = Number(process.env.GEMINI_TIMEOUT_MS || 8000);
+const PRESUPUESTO_MS = Number(process.env.PRESUPUESTO_MS || 27000);
+/** Límite suave por IP (ventana deslizante de 1 minuto) para no quemar la cuota gratuita si alguien spamea. */
+const LIMITE_POR_MIN = Number(process.env.LIMITE_POR_MIN || 18);
+const CACHE_MAX = 40;
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const ENFRIAMIENTO_429_MS = 60 * 1000;
 export const dynamic = "force-dynamic";
 
 // El spec generado puede traer sus propias promptOptions: usamos las del proyecto.
@@ -26,13 +34,91 @@ const { promptOptions: _ignorado, ...spec } = librarySpec as LibrarySpec & { pro
 void _ignorado;
 const SYSTEM = generateSystemPrompt({ library: spec as LibrarySpec, promptOptions });
 
-const MODELOS_GEMINI = (process.env.GEMINI_MODEL || "gemini-3-flash-preview,gemini-3.8-flash").split(",").map((s) => s.trim()).filter(Boolean);
+// Cadena de modelos: los configurados primero y, al final, tres modelos de respaldo verificados con la clave gratuita (la cuota diaria gratuita es por modelo).
+const MODELOS_GEMINI = Array.from(new Set([
+  ...(process.env.GEMINI_MODEL || "gemini-3-flash-preview,gemini-3.8-flash").split(",").map((s) => s.trim()).filter(Boolean),
+  "gemini-3.6-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+]));
 const MODELO_SAVANT = process.env.SAVANT_MODEL || "subq-savant-latest";
 
 type Motor = { nombre: "gemini" | "savant" | "respaldo"; modelo: string; motivo?: string };
 type Extractor = (json: unknown) => string;
 
 class ErrorRecuperable extends Error {}
+
+// ---- Estado en memoria (por instancia; en serverless es "lo mejor posible") ----
+type EntradaCache = { texto: string; motor: Motor; caso: string; en: number };
+const cache = new Map<string, EntradaCache>();
+const visitas = new Map<string, number[]>();
+const enfriamiento = new Map<string, number>();
+
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function cacheLeer(clave: string): EntradaCache | null {
+  const e = cache.get(clave);
+  if (!e) return null;
+  if (Date.now() - e.en > CACHE_TTL_MS) {
+    cache.delete(clave);
+    return null;
+  }
+  cache.delete(clave); // LRU: se reinserta como la más reciente
+  cache.set(clave, e);
+  return e;
+}
+
+function cacheGuardar(clave: string, e: EntradaCache) {
+  cache.delete(clave);
+  cache.set(clave, e);
+  while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+}
+
+function ipDe(req: Request): string {
+  const h = req.headers;
+  return (h.get("x-nf-client-connection-ip") || h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "anon").trim();
+}
+
+/** true = permitido (y registra la visita); false = supera el límite por minuto. */
+function permitir(ip: string): boolean {
+  const ahora = Date.now();
+  const recientes = (visitas.get(ip) || []).filter((t) => ahora - t < 60000);
+  if (recientes.length >= LIMITE_POR_MIN) {
+    visitas.set(ip, recientes);
+    return false;
+  }
+  recientes.push(ahora);
+  visitas.set(ip, recientes);
+  if (visitas.size > 500) for (const [k, v] of visitas) if (!v.some((t) => ahora - t < 60000)) visitas.delete(k);
+  return true;
+}
+
+/** Copia el stream al cliente y, si termina bien con un programa OpenUI válido, lo guarda en la caché. */
+function conCaptura(stream: ReadableStream<Uint8Array>, alTerminar: (texto: string) => void): ReadableStream<Uint8Array> {
+  const lector = stream.getReader();
+  const dec = new TextDecoder();
+  let acumulado = "";
+  return new ReadableStream({
+    async pull(ctrl) {
+      const { done, value } = await lector.read();
+      if (done) {
+        acumulado += dec.decode();
+        ctrl.close();
+        alTerminar(acumulado);
+        return;
+      }
+      acumulado += dec.decode(value, { stream: true });
+      ctrl.enqueue(value);
+    },
+    cancel() {
+      void lector.cancel();
+    },
+  });
+}
 
 function hoy(): string {
   return new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
@@ -195,7 +281,7 @@ async function conPrimerTexto(stream: ReadableStream<Uint8Array>, ms: number, al
 }
 
 /** Respaldo: emite en streaming un programa OpenUI Lang válido, troceado como lo haría un modelo. */
-function streamRespaldo(programa: string): ReadableStream<Uint8Array> {
+function streamRespaldo(programa: string, paso = 18, pausa = 14): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   let i = 0;
   return new ReadableStream({
@@ -204,9 +290,9 @@ function streamRespaldo(programa: string): ReadableStream<Uint8Array> {
         ctrl.close();
         return;
       }
-      const trozo = programa.slice(i, i + 18);
-      i += 18;
-      await new Promise((r) => setTimeout(r, 14));
+      const trozo = programa.slice(i, i + paso);
+      i += paso;
+      await new Promise((r) => setTimeout(r, pausa));
       ctrl.enqueue(enc.encode(trozo));
     },
   });
@@ -247,34 +333,70 @@ export async function POST(req: Request) {
   const fallos: string[] = [];
   let motor: Motor | null = null;
   let stream: ReadableStream<Uint8Array> | null = null;
+  let fuente: "live" | "cache" | "fallback" = "live";
+  const resta = () => PRESUPUESTO_MS - (Date.now() - t0);
+  const enfriado = (k: string) => (enfriamiento.get(k) || 0) > Date.now();
 
-  if (process.env.FORZAR_RESPALDO !== "1") {
-    if (contextoLargo) {
+  // 1) Caché: repetir un chip de ejemplo cuesta 0 llamadas a la API (se sirve antes del límite por IP).
+  const claveCache = [negocio.id, texto.toLowerCase().replace(/\s+/g, " ").replace(/[.!?¡¿\s]+$/g, ""), contextoLargo ? "savant" : "gemini", hash(reglas.join("|")), edicion ? "ed:" + hash(programaActual) : "nuevo"].join("¦");
+  const acierto = cacheLeer(claveCache);
+  let limitado = false;
+  if (acierto) {
+    stream = streamRespaldo(acierto.texto, 90, 6);
+    motor = acierto.motor;
+    fuente = "cache";
+  } else if (process.env.FORZAR_RESPALDO === "1") {
+    fallos.push("FORZAR_RESPALDO=1");
+  } else if (!permitir(ipDe(req))) {
+    limitado = true;
+    fallos.push("límite por IP (" + LIMITE_POR_MIN + "/min)");
+  } else {
+    if (contextoLargo && !enfriado("savant") && resta() > 4000) {
       try {
         const ctrlSavant = new AbortController();
         const res = await abrirSavant(mensaje, AbortSignal.any([req.signal, ctrlSavant.signal]), sistema);
-        stream = await conPrimerTexto(sseATexto(res, textoOpenAI), TIMEOUT_SAVANT_MS, () => ctrlSavant.abort());
+        stream = await conPrimerTexto(sseATexto(res, textoOpenAI), Math.min(TIMEOUT_SAVANT_MS, resta()), () => ctrlSavant.abort());
         console.info("[saytap] savant: primer texto en " + (Date.now() - t0) + " ms");
         motor = { nombre: "savant", modelo: MODELO_SAVANT };
       } catch (e) {
-        fallos.push("savant: " + (e as Error).message);
+        const m = (e as Error).message;
+        if (m.includes("HTTP 429")) enfriamiento.set("savant", Date.now() + ENFRIAMIENTO_429_MS);
+        fallos.push("savant: " + m);
       }
     }
     for (const modelo of MODELOS_GEMINI) {
       if (stream) break;
+      if (enfriado(modelo)) {
+        fallos.push(modelo + ": en enfriamiento por 429");
+        continue;
+      }
+      if (resta() < 2500) {
+        fallos.push(modelo + ": sin presupuesto de tiempo");
+        break;
+      }
+      const ctrl = new AbortController();
       try {
-        const res = await abrirGemini(modelo, mensaje, req.signal, sistema);
-        stream = sseATexto(res, textoGemini);
+        const res = await abrirGemini(modelo, mensaje, AbortSignal.any([req.signal, ctrl.signal, AbortSignal.timeout(Math.max(1500, resta()))]), sistema);
+        stream = await conPrimerTexto(sseATexto(res, textoGemini), Math.min(TIMEOUT_GEMINI_MS, Math.max(1500, resta())), () => ctrl.abort());
         motor = { nombre: "gemini", modelo };
       } catch (e) {
-        fallos.push(modelo + ": " + (e as Error).message);
+        const m = (e as Error).message;
+        if (m.includes("HTTP 429") || m.includes("HTTP 404")) enfriamiento.set(modelo, Date.now() + ENFRIAMIENTO_429_MS);
+        fallos.push(modelo + ": " + m);
       }
     }
-  } else {
-    fallos.push("FORZAR_RESPALDO=1");
+  }
+
+  if (stream && motor && fuente === "live") {
+    const infoMotor = motor;
+    stream = conCaptura(stream, (t) => {
+      const limpio = t.trim();
+      if (limpio.startsWith("root") && limpio.length > 40) cacheGuardar(claveCache, { texto: t, motor: infoMotor, caso, en: Date.now() });
+    });
   }
 
   if (!stream || !motor) {
+    fuente = "fallback";
     console.warn("[saytap] usando respaldo:", fallos.join(" | "));
     stream = streamRespaldo(edicion ? editarRespaldo(programaActual, texto) : programaRespaldo(caso, contextoLargo, reglas, negocio.nombre));
     motor = { nombre: "respaldo", modelo: "programa-local", motivo: fallos.join(" | ").slice(0, 180) };
@@ -286,6 +408,8 @@ export async function POST(req: Request) {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Saytap-Source": fuente,
+      ...(limitado ? { "X-Saytap-Limit": "1" } : {}),
       "X-Motor": motor.nombre,
       "X-Modelo": motor.modelo,
       "X-Caso": caso,
