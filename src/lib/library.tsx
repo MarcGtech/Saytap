@@ -4,7 +4,7 @@ import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import { useState, type ReactNode } from "react";
 import { z } from "zod";
 import { promptOptions } from "./prompt-options";
-import { ORDEN_TURNO, useBloqueTurno, useTurno, type ClaveTurno } from "./turno-context";
+import { ORDEN_TURNO, useBloqueTurno, useT, useTurno, type ClaveTurno } from "./turno-context";
 
 /* ---------- utilidades ---------- */
 
@@ -39,8 +39,9 @@ export async function copiarTexto(texto: string): Promise<boolean> {
   }
 }
 
-function euros(n: number): string {
-  return (Math.round(n * 100) / 100).toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";
+function euros(n: number, en = false): string {
+  const v = Math.round(n * 100) / 100;
+  return en ? "€" + v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : v.toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";
 }
 
 function primerNombre(nombre?: string): string {
@@ -66,8 +67,9 @@ const IC = {
   marcador: "M6 3h12v18l-6-4-6 4z",
 };
 
-function BotonCopiar({ texto, etiqueta = "Copiar", variante = "suave" }: { texto: string; etiqueta?: string; variante?: "suave" | "primario" }) {
+function BotonCopiar({ texto, etiqueta, variante = "suave" }: { texto: string; etiqueta?: string; variante?: "suave" | "primario" }) {
   const [hecho, setHecho] = useState(false);
+  const { t } = useT();
   return (
     <button
       type="button"
@@ -81,7 +83,7 @@ function BotonCopiar({ texto, etiqueta = "Copiar", variante = "suave" }: { texto
       }}
     >
       <Icono d={hecho ? IC.ok : IC.copiar} />
-      {hecho ? "¡Copiada!" : etiqueta}
+      {hecho ? t("¡Copiada!", "Copied!") : etiqueta ?? t("Copiar", "Copy")}
     </button>
   );
 }
@@ -104,12 +106,13 @@ function Segmentado<T extends string>({ opciones, valor, onCambio, etiqueta }: {
 /** Un toque guarda la decisión actual como regla viva de Centro Aura (localStorage, vía contexto). */
 function BotonRegla({ texto }: { texto: string }) {
   const { reglas, guardarRegla, negocio } = useTurno();
+  const { t } = useT();
   const guardada = reglas.includes(texto);
   return (
     <div className="regla-fila">
       <button type="button" className={"btn-regla" + (guardada ? " guardada" : "")} onClick={() => guardarRegla(texto)} disabled={guardada} data-testid="guardar-regla" title={texto}>
         <Icono d={guardada ? IC.ok : IC.marcador} size={14} />
-        {guardada ? "✓ Regla guardada" : "Guardar como regla de " + negocio}
+        {guardada ? t("✓ Regla guardada", "✓ Rule saved") : t("Guardar como regla de ", "Save as a rule for ") + negocio}
       </button>
       <span className="regla-sugerida">«{texto}»</span>
     </div>
@@ -121,11 +124,33 @@ function BotonRegla({ texto }: { texto: string }) {
 type Tono = "cercano" | "formal" | "breve";
 type Gesto = "cafe" | "descuento" | "ninguno";
 
-function componerRespuesta(p: { negocio?: string; autor?: string; motivo?: string; nucleoCercano?: string; nucleoFormal?: string; regalo?: string }, tono: Tono, gesto: Gesto): string {
+function componerRespuesta(p: { negocio?: string; autor?: string; motivo?: string; nucleoCercano?: string; nucleoFormal?: string; regalo?: string }, tono: Tono, gesto: Gesto, en = false): string {
   const n = primerNombre(p.autor);
-  const regalo = (p.regalo || "").trim() || "un tratamiento hidratante";
-  const negocio = p.negocio || "nuestro negocio";
-  const motivo = p.motivo || "lo ocurrido";
+  const regalo = (p.regalo || "").trim() || (en ? "a complimentary hydrating treatment" : "un tratamiento hidratante");
+  const negocio = p.negocio || (en ? "our business" : "nuestro negocio");
+  const motivo = p.motivo || (en ? "what happened" : "lo ocurrido");
+  if (en) {
+    if (tono === "breve") {
+      const oferta = gesto === "cafe" ? " We'll give you " + regalo + " on your next visit." : gesto === "descuento" ? " You get 15% off your next visit." : "";
+      return "Thanks, " + n + ". We're sorry about " + motivo + "; we're already fixing it." + oferta + " We hope to see you soon!";
+    }
+    if (tono === "formal") {
+      const oferta =
+        gesto === "cafe"
+          ? " As a gesture of apology, we would like to offer you " + regalo + " on your next visit; simply mention this review."
+          : gesto === "descuento"
+            ? " As a gesture of apology, we would like to offer you 15% off your next visit when you mention this review."
+            : "";
+      return "Dear " + n + ",\n\nThank you sincerely for sharing your experience at " + negocio + ". " + (p.nucleoFormal || "") + oferta + "\n\nKind regards,\nThe " + negocio + " team";
+    }
+    const oferta =
+      gesto === "cafe"
+        ? " To make it up to you, we'll give you " + regalo + " on your next visit: just tell us your name when you book."
+        : gesto === "descuento"
+          ? " To make it up to you, you get 15% off your next visit: just tell us your name when you book."
+          : "";
+    return "Hi " + n + "! Thank you so much for sharing your experience. " + (p.nucleoCercano || "") + oferta + "\n\nHope to see you soon at " + negocio + "!";
+  }
   if (tono === "breve") {
     const oferta = gesto === "cafe" ? " Te regalamos " + regalo + " en tu próxima visita." : gesto === "descuento" ? " Tienes un 15% de descuento en tu próxima visita." : "";
     return "Gracias, " + n + ". Sentimos " + motivo + "; ya lo estamos corrigiendo." + oferta + " ¡Te esperamos!";
@@ -154,30 +179,33 @@ type PropsResena = {
 };
 
 function VistaResena({ p }: { p: PropsResena }) {
+  const { en, t } = useT();
   const [tonoSel, setTono] = useState<Tono | null>(null);
   const [gestoSel, setGesto] = useState<Gesto | null>(null);
   const [editado, setEditado] = useState<string | null>(null);
   const [aprobada, setAprobada] = useState(false);
   const tono: Tono = tonoSel ?? p.tono ?? "cercano";
   const gesto: Gesto = gestoSel ?? p.gesto ?? "ninguno";
-  const propuesta = componerRespuesta(p, tono, gesto);
+  const propuesta = componerRespuesta(p, tono, gesto, en);
   const texto = editado ?? propuesta;
   const estrellas = Math.max(0, Math.min(5, Math.round(Number(p.estrellas) || 0)));
-  useBloqueTurno("resena", "Responder a " + (primerNombre(p.autor) || "la reseña"), aprobada);
-  const regla = "En reseñas por " + (p.motivo || "una queja") + ": tono " + tono + (gesto === "descuento" ? " y 15% de descuento" : gesto === "cafe" ? " y regalar " + ((p.regalo || "").trim() || "un tratamiento hidratante") : " y sin oferta");
+  useBloqueTurno("resena", en ? "Reply to " + (primerNombre(p.autor) || "the review") : "Responder a " + (primerNombre(p.autor) || "la reseña"), aprobada);
+  const regla = en
+    ? "For reviews about " + (p.motivo || "a complaint") + ": " + (tono === "cercano" ? "warm" : tono === "breve" ? "brief" : "formal") + " tone" + (gesto === "descuento" ? " and 15% discount" : gesto === "cafe" ? " and give " + ((p.regalo || "").trim() || "a complimentary hydrating treatment") : " and no offer")
+    : "En reseñas por " + (p.motivo || "una queja") + ": tono " + tono + (gesto === "descuento" ? " y 15% de descuento" : gesto === "cafe" ? " y regalar " + ((p.regalo || "").trim() || "un tratamiento hidratante") : " y sin oferta");
 
   return (
     <div className="tarjeta tarjeta-resena" data-testid="caso-resena" id="bloque-resena">
       <div className="tarjeta-cab">
-        <span className="tarjeta-cab-titulo">Respuesta pública</span>
-        {aprobada ? <span className="pastilla pastilla-publicada" role="status" data-testid="publicada">✓ Publicada</span> : <span className="pastilla pastilla-gris">Borrador</span>}
+        <span className="tarjeta-cab-titulo">{t("Respuesta pública", "Public reply")}</span>
+        {aprobada ? <span className="pastilla pastilla-publicada" role="status" data-testid="publicada">{t("✓ Publicada", "✓ Published")}</span> : <span className="pastilla pastilla-gris">{t("Borrador", "Draft")}</span>}
       </div>
       <div className="resena-recibida">
         <div className="avatar" aria-hidden="true">{primerNombre(p.autor).slice(0, 1) || "?"}</div>
         <div className="resena-cuerpo">
           <div className="resena-cabecera">
             <strong>{p.autor}</strong>
-            <span className="estrellas" aria-label={estrellas + " de 5 estrellas"}>
+            <span className="estrellas" aria-label={en ? estrellas + " out of 5 stars" : estrellas + " de 5 estrellas"}>
               {[1, 2, 3, 4, 5].map((i) => (
                 <span key={i} className={i <= estrellas ? "e-on" : "e-off"}><Icono d={IC.estrella} size={15} /></span>
               ))}
@@ -185,30 +213,30 @@ function VistaResena({ p }: { p: PropsResena }) {
             <span className="tenue">{p.fecha}</span>
           </div>
           <p className="resena-texto">{p.texto}</p>
-          {p.motivo ? <span className="pastilla pastilla-ambar">Motivo: {p.motivo}</span> : null}
+          {p.motivo ? <span className="pastilla pastilla-ambar">{t("Motivo", "Reason")}: {p.motivo}</span> : null}
         </div>
       </div>
 
       <div className="controles">
-        <Segmentado<Tono> etiqueta="Tono" valor={tono} onCambio={(v) => { setTono(v); setEditado(null); setAprobada(false); }}
-          opciones={[{ v: "cercano", t: "Cercano" }, { v: "formal", t: "Formal" }, { v: "breve", t: "Breve" }]} />
-        <Segmentado<Gesto> etiqueta="Gesto" valor={gesto} onCambio={(v) => { setGesto(v); setEditado(null); setAprobada(false); }}
-          opciones={[{ v: "cafe", t: !p.regalo || /tratamiento/i.test(p.regalo) ? "Tratamiento gratis" : "Regalo" }, { v: "descuento", t: "15% descuento" }, { v: "ninguno", t: "Sin oferta" }]} />
+        <Segmentado<Tono> etiqueta={t("Tono", "Tone")} valor={tono} onCambio={(v) => { setTono(v); setEditado(null); setAprobada(false); }}
+          opciones={[{ v: "cercano", t: t("Cercano", "Warm") }, { v: "formal", t: t("Formal", "Formal") }, { v: "breve", t: t("Breve", "Brief") }]} />
+        <Segmentado<Gesto> etiqueta={t("Gesto", "Gesture")} valor={gesto} onCambio={(v) => { setGesto(v); setEditado(null); setAprobada(false); }}
+          opciones={[{ v: "cafe", t: !p.regalo || /tratamiento|treatment/i.test(p.regalo) ? t("Tratamiento gratis", "Free treatment") : t("Regalo", "Gift") }, { v: "descuento", t: t("15% descuento", "15% off") }, { v: "ninguno", t: t("Sin oferta", "No offer") }]} />
       </div>
 
       <label className="campo-respuesta">
-        <span className="seg-etiqueta">Respuesta propuesta {editado !== null ? <em className="tenue">· editada</em> : null}</span>
+        <span className="seg-etiqueta">{t("Respuesta propuesta", "Suggested reply")} {editado !== null ? <em className="tenue">· {t("editada", "edited")}</em> : null}</span>
         <textarea value={texto} onChange={(e) => { setEditado(e.target.value); setAprobada(false); }} rows={tono === "breve" ? 3 : 7} className="resize-none" data-testid="respuesta-texto" />
       </label>
 
       <div className="acciones">
-        <BotonCopiar texto={texto} etiqueta="Copiar respuesta" />
+        <BotonCopiar texto={texto} etiqueta={t("Copiar respuesta", "Copy reply")} />
         <button type="button" className={"btn " + (aprobada ? "btn-hecho" : "btn-primario")} aria-pressed={aprobada} onClick={() => setAprobada((a) => !a)} data-testid="aprobar">
           <Icono d={IC.ok} />
-          {aprobada ? "Aprobada y publicada" : "Aprobar y publicar"}
+          {aprobada ? t("Aprobada y publicada", "Approved and published") : t("Aprobar y publicar", "Approve and publish")}
         </button>
       </div>
-      {aprobada ? <div className="sello" role="status">Publicada en el perfil de {p.negocio} · demo con datos ficticios</div> : null}
+      {aprobada ? <div className="sello" role="status">{t("Publicada en el perfil de ", "Published on the profile of ")}{p.negocio} · {t("demo con datos ficticios", "demo with fictional data")}</div> : null}
       <BotonRegla texto={regla} />
     </div>
   );
@@ -271,6 +299,7 @@ function sumarMin(hhmm: string, min: number): string {
 }
 
 function VistaAgenda({ p }: { p: { negocio: string; fecha: string; horaLibre: string; duracionMin: number; clienteCancelado: string; servicioCancelado: string; citas: unknown; candidatos: unknown } }) {
+  const { en, t } = useT();
   const [asignado, setAsignado] = useState<string | null>(null);
   const [estadoHueco, setEstadoHueco] = useState<"libre" | "abierto" | "bloqueado">("libre");
   const citas = datos<PCita>(p.citas);
@@ -285,22 +314,24 @@ function VistaAgenda({ p }: { p: { negocio: string; fecha: string; horaLibre: st
   filas.push({
     hora: p.horaLibre || "", fin: finLibre, clave: "hueco", hueco: true,
     nodo: elegido ? (
-      <><strong>{elegido.nombre}</strong><span className="tenue">{elegido.servicio} · adelantada desde {elegido.citaActual}</span></>
+      <><strong>{elegido.nombre}</strong><span className="tenue">{elegido.servicio} · {t("adelantada desde ", "moved up from ")}{elegido.citaActual}</span></>
     ) : estadoHueco === "bloqueado" ? (
-      <><strong>Hueco bloqueado</strong><span className="tenue">No se ofrecerá a clientes</span></>
+      <><strong>{t("Hueco bloqueado", "Slot blocked")}</strong><span className="tenue">{t("No se ofrecerá a clientes", "It won't be offered to clients")}</span></>
     ) : estadoHueco === "abierto" ? (
-      <><strong>Hueco libre publicado</strong><span className="tenue">Visible para reservas online</span></>
+      <><strong>{t("Hueco libre publicado", "Open slot published")}</strong><span className="tenue">{t("Visible para reservas online", "Visible for online booking")}</span></>
     ) : (
-      <><strong>Hueco libre</strong><span className="tenue">Cancelada: {p.clienteCancelado} · {p.servicioCancelado}</span></>
+      <><strong>{t("Hueco libre", "Open slot")}</strong><span className="tenue">{t("Cancelada", "Cancelled")}: {p.clienteCancelado} · {p.servicioCancelado}</span></>
     ),
   });
   filas.sort((a, b) => a.hora.localeCompare(b.hora));
 
-  const aviso = (c: PCand) =>
-    "Hola, " + primerNombre(c.nombre) + ". Te escribimos de " + p.negocio + ": se nos ha liberado un hueco hoy a las " + p.horaLibre +
-    " para " + c.servicio.toLowerCase() + ". ¿Te viene bien adelantar tu cita (" + c.citaActual + ")? Responde SÍ y te la confirmamos.";
+  const aviso = (c: PCand) => en
+    ? "Hi " + primerNombre(c.nombre) + ". This is " + p.negocio + ": a slot opened up today at " + p.horaLibre +
+      " for " + c.servicio.toLowerCase() + ". Would you like to move your appointment up (" + c.citaActual + ")? Reply YES and we'll confirm it."
+    : "Hola, " + primerNombre(c.nombre) + ". Te escribimos de " + p.negocio + ": se nos ha liberado un hueco hoy a las " + p.horaLibre +
+      " para " + c.servicio.toLowerCase() + ". ¿Te viene bien adelantar tu cita (" + c.citaActual + ")? Responde SÍ y te la confirmamos.";
 
-  useBloqueTurno("agenda", "Cubrir hueco de las " + (p.horaLibre || "—"), !!elegido);
+  useBloqueTurno("agenda", en ? "Fill the " + (p.horaLibre || "—") + " slot" : "Cubrir hueco de las " + (p.horaLibre || "—"), !!elegido);
   const claseHueco = elegido ? "slot-asignado" : estadoHueco === "bloqueado" ? "slot-bloqueado" : "slot-libre";
 
   return (
@@ -319,17 +350,17 @@ function VistaAgenda({ p }: { p: { negocio: string; fecha: string; horaLibre: st
           </ol>
           <div className="acciones">
             {elegido ? (
-              <button type="button" className="btn btn-suave" onClick={() => setAsignado(null)} data-testid="deshacer"><Icono d={IC.deshacer} /> Deshacer</button>
+              <button type="button" className="btn btn-suave" onClick={() => setAsignado(null)} data-testid="deshacer"><Icono d={IC.deshacer} /> {t("Deshacer", "Undo")}</button>
             ) : (
               <>
-                <button type="button" className={"btn btn-suave" + (estadoHueco === "abierto" ? " btn-activo" : "")} onClick={() => setEstadoHueco(estadoHueco === "abierto" ? "libre" : "abierto")}>Dejar hueco libre</button>
-                <button type="button" className={"btn btn-suave" + (estadoHueco === "bloqueado" ? " btn-activo" : "")} onClick={() => setEstadoHueco(estadoHueco === "bloqueado" ? "libre" : "bloqueado")}><Icono d={IC.candado} /> Bloquear</button>
+                <button type="button" className={"btn btn-suave" + (estadoHueco === "abierto" ? " btn-activo" : "")} onClick={() => setEstadoHueco(estadoHueco === "abierto" ? "libre" : "abierto")}>{t("Dejar hueco libre", "Keep slot open")}</button>
+                <button type="button" className={"btn btn-suave" + (estadoHueco === "bloqueado" ? " btn-activo" : "")} onClick={() => setEstadoHueco(estadoHueco === "bloqueado" ? "libre" : "bloqueado")}><Icono d={IC.candado} /> {t("Bloquear", "Block")}</button>
               </>
             )}
           </div>
         </section>
         <section>
-          <h3 className="subtitulo">Lista de espera · {p.horaLibre}–{finLibre}</h3>
+          <h3 className="subtitulo">{t("Lista de espera", "Waitlist")} · {p.horaLibre}–{finLibre}</h3>
           <div className="lista-cand">
             {cands.map((c) => {
               const esEste = asignado === c.nombre;
@@ -337,21 +368,21 @@ function VistaAgenda({ p }: { p: { negocio: string; fecha: string; horaLibre: st
                 <article key={c.nombre} className={"cand encaje-" + c.encaje + (esEste ? " cand-elegido" : "") + (asignado && !esEste ? " cand-apagado" : "")} data-testid="candidato">
                   <div className="cand-cabecera">
                     <strong>{c.nombre}</strong>
-                    <span className={"pastilla encaje-pastilla-" + c.encaje}>{c.encaje === "alto" ? "Encaja" : c.encaje === "medio" ? "Encaja con margen" : "No cabe"}</span>
+                    <span className={"pastilla encaje-pastilla-" + c.encaje}>{c.encaje === "alto" ? t("Encaja", "Fits") : c.encaje === "medio" ? t("Encaja con margen", "Fits with room") : t("No cabe", "Doesn't fit")}</span>
                   </div>
-                  <div className="tenue">{c.servicio} · {c.duracionMin} min · ahora: {c.citaActual}</div>
+                  <div className="tenue">{c.servicio} · {c.duracionMin} min · {t("ahora", "now")}: {c.citaActual}</div>
                   <p className="cand-motivo">{c.motivo}</p>
                   {c.encaje === "bajo" ? (
                     <div className="acciones">
-                      <span className="no-encaja" data-testid="no-encaja">Requiere {fmtDur(c.duracionMin)} · no encaja en este hueco</span>
+                      <span className="no-encaja" data-testid="no-encaja">{t("Requiere ", "Needs ")}{fmtDur(c.duracionMin)} · {t("no encaja en este hueco", "doesn't fit this slot")}</span>
                     </div>
                   ) : (
                     <div className="acciones">
                       <button type="button" className={"btn " + (esEste ? "btn-hecho" : "btn-primario")} disabled={!!asignado && !esEste}
                         onClick={() => { setAsignado(esEste ? null : c.nombre); setEstadoHueco("libre"); }} data-testid="asignar">
-                        <Icono d={IC.ok} /> {esEste ? "Asignado" : "Asignar este hueco"}
+                        <Icono d={IC.ok} /> {esEste ? t("Asignado", "Assigned") : t("Asignar este hueco", "Assign this slot")}
                       </button>
-                      <BotonCopiar texto={aviso(c)} etiqueta="Copiar aviso" />
+                      <BotonCopiar texto={aviso(c)} etiqueta={t("Copiar aviso", "Copy message")} />
                     </div>
                   )}
                 </article>
@@ -360,7 +391,7 @@ function VistaAgenda({ p }: { p: { negocio: string; fecha: string; horaLibre: st
           </div>
         </section>
       </div>
-      {elegido ? <BotonRegla texto={"Ofrecer los huecos cancelados primero a quien espera " + elegido.servicio.toLowerCase() + " (" + fmtDur(elegido.duracionMin) + ")"} /> : null}
+      {elegido ? <BotonRegla texto={en ? "Offer cancelled slots first to whoever is waiting for " + elegido.servicio.toLowerCase() + " (" + fmtDur(elegido.duracionMin) + ")" : "Ofrecer los huecos cancelados primero a quien espera " + elegido.servicio.toLowerCase() + " (" + fmtDur(elegido.duracionMin) + ")"} /> : null}
     </div>
   );
 }
@@ -394,6 +425,8 @@ type PSub = { nombre: string; tipo: "suscripcion" | "creditos"; costeMensual: nu
 type Decision = "mantener" | "cancelar" | "usar";
 
 function VistaPlan({ p }: { p: { titulo: string; items: unknown } }) {
+  const { en, t } = useT();
+  const eur = (n: number) => euros(n, en);
   const items = datos<PSub>(p.items);
   const [dec, setDec] = useState<Record<string, Decision>>({});
   const [confirmado, setConfirmado] = useState(false);
@@ -404,40 +437,40 @@ function VistaPlan({ p }: { p: { titulo: string; items: unknown } }) {
   const enRiesgo = creds.filter((i) => dec[i.nombre] !== "usar").reduce((a, i) => a + (Number(i.costeMensual) || 0), 0);
   const rescatado = creds.filter((i) => dec[i.nombre] === "usar").reduce((a, i) => a + (Number(i.costeMensual) || 0), 0);
   const decididos = items.filter((i) => dec[i.nombre]).length;
-  useBloqueTurno("gastos", "Recortar gastos", confirmado);
+  useBloqueTurno("gastos", en ? "Trim spending" : "Recortar gastos", confirmado);
   const cancelados = subs.filter((i) => dec[i.nombre] === "cancelar");
   const umbral = cancelados.length ? Math.min(50, Math.ceil((Math.max(...cancelados.map((i) => Number(i.usoPct) || 0)) + 1) / 5) * 5) : 15;
-  const reglaGastos = "Cancelar antes de renovar las herramientas con menos del " + umbral + "% de uso";
+  const reglaGastos = en ? "Cancel before renewal any tool with less than " + umbral + "% usage" : "Cancelar antes de renovar las herramientas con menos del " + umbral + "% de uso";
 
   const marcar = (n: string, d: Decision) => { setConfirmado(false); setDec((x) => ({ ...x, [n]: x[n] === d ? (undefined as unknown as Decision) : d })); };
-  const etiqueta = (d?: Decision) => (d === "cancelar" ? "Cancelar renovación" : d === "usar" ? "Usar créditos ya" : d === "mantener" ? "Mantener" : "Sin decidir");
+  const etiqueta = (d?: Decision) => (d === "cancelar" ? t("Cancelar renovación", "Cancel renewal") : d === "usar" ? t("Usar créditos ya", "Use credits now") : d === "mantener" ? t("Mantener", "Keep") : t("Sin decidir", "Undecided"));
   const resumen = items.map((i) => "• " + i.nombre + ": " + etiqueta(dec[i.nombre]) + " (" + i.fecha + ")").join("\n") +
-    "\nAhorro mensual: " + euros(ahorro) + " · Créditos rescatados: " + euros(rescatado);
+    (en ? "\nMonthly savings: " : "\nAhorro mensual: ") + eur(ahorro) + (en ? " · Credits rescued: " : " · Créditos rescatados: ") + eur(rescatado);
 
   return (
     <div className="tarjeta" data-testid="caso-suscripciones" id="bloque-gastos">
       <div className="metricas">
-        <div className="metrica"><span>Gasto mensual</span><strong>{euros(gasto - ahorro)}</strong>{ahorro > 0 ? <small className="tachado">{euros(gasto)}</small> : <small>{subs.length} suscripciones</small>}</div>
-        <div className="metrica metrica-verde"><span>Ahorro potencial</span><strong data-testid="ahorro">{euros(ahorro)}<em>/mes</em></strong><small>{euros(ahorro * 12)} al año</small></div>
-        <div className="metrica metrica-ambar"><span>Créditos que caducan</span><strong>{euros(enRiesgo)}</strong><small>{rescatado > 0 ? euros(rescatado) + " rescatados" : creds.length + " paquete(s) esta semana"}</small></div>
+        <div className="metrica"><span>{t("Gasto mensual", "Monthly spend")}</span><strong>{eur(gasto - ahorro)}</strong>{ahorro > 0 ? <small className="tachado">{eur(gasto)}</small> : <small>{subs.length} {t("suscripciones", "subscriptions")}</small>}</div>
+        <div className="metrica metrica-verde"><span>{t("Ahorro potencial", "Potential savings")}</span><strong data-testid="ahorro">{eur(ahorro)}<em>{t("/mes", "/mo")}</em></strong><small>{eur(ahorro * 12)} {t("al año", "per year")}</small></div>
+        <div className="metrica metrica-ambar"><span>{t("Créditos que caducan", "Credits expiring")}</span><strong>{eur(enRiesgo)}</strong><small>{rescatado > 0 ? eur(rescatado) + t(" rescatados", " rescued") : creds.length + t(" paquete(s) esta semana", " bundle(s) this week")}</small></div>
       </div>
       <ul className="lista-subs">
         {items.map((i) => {
           const d = dec[i.nombre];
           const uso = Math.max(0, Math.min(100, Number(i.usoPct) || 0));
           const ops: { v: Decision; t: string }[] = i.tipo === "creditos"
-            ? [{ v: "mantener", t: "Mantener" }, { v: "usar", t: "Usar créditos ya" }]
-            : [{ v: "mantener", t: "Mantener" }, { v: "cancelar", t: "Cancelar renovación" }];
+            ? [{ v: "mantener", t: t("Mantener", "Keep") }, { v: "usar", t: t("Usar créditos ya", "Use credits now") }]
+            : [{ v: "mantener", t: t("Mantener", "Keep") }, { v: "cancelar", t: t("Cancelar renovación", "Cancel renewal") }];
           return (
             <li key={i.nombre} className={"sub" + (d ? " sub-" + d : "")} data-testid="suscripcion">
               <div className="sub-info">
                 <div className="sub-cabecera">
                   <strong>{i.nombre}</strong>
-                  <span className={"pastilla " + (i.tipo === "creditos" ? "pastilla-ambar" : "pastilla-gris")}>{i.tipo === "creditos" ? "Créditos" : "Suscripción"}</span>
-                  {!d ? <span className="pastilla pastilla-sugerida">Sugerido: {etiqueta(i.recomendacion)}</span> : null}
+                  <span className={"pastilla " + (i.tipo === "creditos" ? "pastilla-ambar" : "pastilla-gris")}>{i.tipo === "creditos" ? t("Créditos", "Credits") : t("Suscripción", "Subscription")}</span>
+                  {!d ? <span className="pastilla pastilla-sugerida">{t("Sugerido", "Suggested")}: {etiqueta(i.recomendacion)}</span> : null}
                 </div>
-                <div className="tenue">{i.tipo === "creditos" ? "Caducan" : "Renueva"} {i.fecha} · {euros(Number(i.costeMensual) || 0)}{i.tipo === "creditos" ? " en créditos" : "/mes"}</div>
-                <div className="uso"><div className="uso-barra"><span style={{ width: uso + "%" }} className={uso < 25 ? "uso-bajo" : uso < 60 ? "uso-medio" : "uso-alto"} /></div><small>{uso}% de uso · {i.detalle}</small></div>
+                <div className="tenue">{i.tipo === "creditos" ? t("Caducan", "Expire") : t("Renueva", "Renews")} {i.fecha} · {eur(Number(i.costeMensual) || 0)}{i.tipo === "creditos" ? t(" en créditos", " in credits") : t("/mes", "/mo")}</div>
+                <div className="uso"><div className="uso-barra"><span style={{ width: uso + "%" }} className={uso < 25 ? "uso-bajo" : uso < 60 ? "uso-medio" : "uso-alto"} /></div><small>{uso}% {t("de uso", "usage")} · {i.detalle}</small></div>
               </div>
               <div className="sub-botones">
                 {ops.map((o) => (
@@ -451,16 +484,16 @@ function VistaPlan({ p }: { p: { titulo: string; items: unknown } }) {
         })}
       </ul>
       <div className="acciones acciones-final">
-        <span className="tenue">{decididos} de {items.length} decididos</span>
+        <span className="tenue">{decididos} {t("de", "of")} {items.length} {t("decididos", "decided")}</span>
         <button type="button" className={"btn " + (confirmado ? "btn-hecho" : "btn-primario")} disabled={decididos === 0} onClick={() => setConfirmado(true)} data-testid="confirmar-plan">
-          <Icono d={IC.ok} /> {confirmado ? "Plan confirmado" : "Confirmar plan de ahorro"}
+          <Icono d={IC.ok} /> {confirmado ? t("Plan confirmado", "Plan confirmed") : t("Confirmar plan de ahorro", "Confirm savings plan")}
         </button>
       </div>
       {confirmado ? (
         <div className="resumen" role="status" data-testid="resumen-plan">
-          <strong>Plan accionado · ahorras {euros(ahorro)}/mes ({euros(ahorro * 12)}/año)</strong>
+          <strong>{t("Plan accionado · ahorras ", "Plan in action · you save ")}{eur(ahorro)}{t("/mes", "/mo")} ({eur(ahorro * 12)}{t("/año", "/yr")})</strong>
           <ul>{items.filter((i) => dec[i.nombre]).map((i) => <li key={i.nombre}><span className={"punto punto-" + dec[i.nombre]} />{i.nombre}: {etiqueta(dec[i.nombre])}</li>)}</ul>
-          <BotonCopiar texto={resumen} etiqueta="Copiar resumen" />
+          <BotonCopiar texto={resumen} etiqueta={t("Copiar resumen", "Copy summary")} />
         </div>
       ) : null}
       {confirmado && cancelados.length ? <BotonRegla texto={reglaGastos} /> : null}
@@ -487,13 +520,14 @@ const Hallazgo = defineComponent({
 type PHall = { tema: string; cifra: string; detalle: string; accion: string };
 
 function VistaHallazgos({ p }: { p: { titulo: string; fuente: string; items: unknown } }) {
+  const { t } = useT();
   const items = datos<PHall>(p.items);
   const [est, setEst] = useState<Record<string, "si" | "no">>({});
   const aplicadas = items.filter((i) => est[i.tema] === "si").length;
   return (
     <div className="tarjeta tarjeta-hallazgos" data-testid="hallazgos">
       <div className="hall-cabecera">
-        <span className="pastilla pastilla-violeta"><Icono d={IC.rayo} size={13} /> Contexto largo</span>
+        <span className="pastilla pastilla-violeta"><Icono d={IC.rayo} size={13} /> {t("Contexto largo", "Long context")}</span>
         <strong>{p.titulo}</strong>
         <span className="tenue">{p.fuente}</span>
       </div>
@@ -507,13 +541,13 @@ function VistaHallazgos({ p }: { p: { titulo: string; fuente: string; items: unk
               <p className="tenue">{i.detalle}</p>
               <div className="acciones">
                 <button type="button" className={"btn btn-mini " + (e === "si" ? "btn-hecho" : "btn-primario")} onClick={() => setEst((x) => ({ ...x, [i.tema]: "si" }))}><Icono d={IC.ok} size={14} /> {i.accion}</button>
-                <button type="button" className="btn btn-mini btn-suave" aria-label="Descartar" onClick={() => setEst((x) => ({ ...x, [i.tema]: "no" }))}><Icono d={IC.x} size={14} /></button>
+                <button type="button" className="btn btn-mini btn-suave" aria-label={t("Descartar", "Dismiss")} onClick={() => setEst((x) => ({ ...x, [i.tema]: "no" }))}><Icono d={IC.x} size={14} /></button>
               </div>
             </article>
           );
         })}
       </div>
-      {aplicadas > 0 ? <div className="sello" role="status">{aplicadas} acción(es) añadidas al plan de la semana</div> : null}
+      {aplicadas > 0 ? <div className="sello" role="status">{aplicadas} {t("acción(es) añadidas al plan de la semana", "action(s) added to this week's plan")}</div> : null}
     </div>
   );
 }
@@ -529,6 +563,7 @@ const Hallazgos = defineComponent({
 
 function VistaTurno({ p }: { p: { titulo: string; resumen: string } }) {
   const { presentes, resueltas } = useTurno();
+  const { t } = useT();
   const claves = ORDEN_TURNO.filter((c) => presentes[c]);
   const total = claves.length || 3;
   const hechas = claves.filter((c) => resueltas[c]).length;
@@ -542,7 +577,7 @@ function VistaTurno({ p }: { p: { titulo: string; resumen: string } }) {
           <span className="tenue">{p.resumen}</span>
         </div>
         <span className="turno-contador num" data-testid="contador-turno" aria-live="polite">
-          {completo ? <><Icono d={IC.ok} size={14} /> {hechas} de {total} · Turno al día</> : <>{hechas} de {total} resueltas</>}
+          {completo ? <><Icono d={IC.ok} size={14} /> {hechas} {t("de", "of")} {total} · {t("Turno al día", "Shift on track")}</> : <>{hechas} {t("de", "of")} {total} {t("resueltas", "done")}</>}
         </span>
       </div>
       <div className="turno-barra" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas}>

@@ -75,3 +75,8 @@ App Next.js estándar: importa [MarcGtech/Saytap](https://github.com/MarcGtech/S
 ## Autoría y licencia
 
 MarcGtech. Licencia [Apache-2.0](./LICENSE).
+
+## Languages / Idiomas (EN | ES)
+
+Saytap is fully bilingual. The language is detected from the browser (`navigator.language` starting with `es` → Spanish, anything else → English), can be forced with `?lang=en` / `?lang=es`, is remembered in `localStorage` (`saytap_lang`) and can be switched at any time with the **EN | ES** toggle in the header.
+`POST /api/generar` accepts `idioma: "en" | "es"` (default `"es"`); prompts, cache keys and offline OpenUI fallbacks are language-specific.

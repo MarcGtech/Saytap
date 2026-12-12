@@ -5,8 +5,9 @@ import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
 
 import { historialMovimientos, historialResenas } from "@/lib/historial";
 import { casoDePrograma, detectarCaso, editarRespaldo, programaRespaldo } from "@/lib/programas";
-import { negocioPorId } from "@/lib/negocios";
-import { promptOptions } from "@/lib/prompt-options";
+import { normalizarIdioma, type Idioma } from "@/lib/idioma";
+import { negocioPorId, textosNegocio } from "@/lib/negocios";
+import { promptOptionsPara } from "@/lib/prompt-options";
 
 export const runtime = "nodejs";
 
@@ -32,7 +33,11 @@ export const dynamic = "force-dynamic";
 // El spec generado puede traer sus propias promptOptions: usamos las del proyecto.
 const { promptOptions: _ignorado, ...spec } = librarySpec as LibrarySpec & { promptOptions?: unknown };
 void _ignorado;
-const SYSTEM = generateSystemPrompt({ library: spec as LibrarySpec, promptOptions });
+const SISTEMAS: Record<Idioma, string> = {
+  es: generateSystemPrompt({ library: spec as LibrarySpec, promptOptions: promptOptionsPara("es") }),
+  en: generateSystemPrompt({ library: spec as LibrarySpec, promptOptions: promptOptionsPara("en") }),
+};
+const SYSTEM = SISTEMAS.es;
 
 // Cadena de modelos: los configurados primero y, al final, tres modelos de respaldo verificados con la clave gratuita (la cuota diaria gratuita es por modelo).
 const MODELOS_GEMINI = Array.from(new Set([
@@ -122,17 +127,26 @@ function conCaptura(stream: ReadableStream<Uint8Array>, alTerminar: (texto: stri
   });
 }
 
-function hoy(): string {
-  return new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+function hoy(idioma: Idioma): string {
+  return new Date().toLocaleDateString(idioma === "en" ? "en-US" : "es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
 }
 
-/** Prompt del sistema con las reglas vivas de Centro Aura inyectadas. */
-function sistemaCon(reglas: string[], negocio: { nombre: string; sector: string }): string {
-  let s = SYSTEM;
+/** Prompt del sistema (en el idioma pedido) con las reglas vivas del negocio inyectadas. */
+function sistemaCon(reglas: string[], negocio: { nombre: string; sector: string }, idioma: Idioma): string {
+  const en = idioma === "en";
+  let s = SISTEMAS[idioma];
   if (negocio.nombre !== "Centro Aura") {
-    s += "\n\nNEGOCIO DE ESTA PETICIÓN: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", ficticio). Úsalo en lugar de Centro Aura: adapta servicios, citas o visitas, clientes, herramientas de IA, importes y textos a ese sector, y empieza el contexto de Pantalla por \"" + negocio.nombre + "\".";
+    s += en
+      ? "\n\nBUSINESS FOR THIS REQUEST: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", fictional). Use it instead of Centro Aura: adapt services, appointments or viewings, clients, AI tools, amounts and texts to that sector, and start the Pantalla context with \"" + negocio.nombre + "\". Write everything in English."
+      : "\n\nNEGOCIO DE ESTA PETICIÓN: " + negocio.nombre + " (" + negocio.sector.toLowerCase() + ", ficticio). Úsalo en lugar de Centro Aura: adapta servicios, citas o visitas, clientes, herramientas de IA, importes y textos a ese sector, y empieza el contexto de Pantalla por \"" + negocio.nombre + "\".";
   }
+  if (en) s += "\n\nLANGUAGE: every visible string must be in natural English. Keep the enum identifiers (cercano, formal, breve, cafe, descuento, ninguno, suscripcion, creditos, mantener, cancelar, usar, alto, medio, bajo) exactly as they are.";
   if (!reglas.length) return s;
+  if (en) {
+    return s + "\n\nACTIVE RULES FOR " + negocio.nombre.toUpperCase() + " (saved by the owner with one tap; ALWAYS apply them to the screen you draw, unless the user's phrase explicitly asks for something else):\n" +
+      reglas.map((r, i) => (i + 1) + ". " + r).join("\n") +
+      "\nExamples: if a rule sets the tone or gesture of the review replies, use those values in the tono and gesto props of RespuestaResena; if it sets schedule or spending criteria, reflect them in the order of candidates and in the recommendations.";
+  }
   return s + "\n\nREGLAS ACTIVAS DE " + negocio.nombre.toUpperCase() + " (guardadas por el dueño con un toque; aplícalas SIEMPRE en la pantalla que dibujes, salvo que la frase del usuario pida explícitamente otra cosa):\n" +
     reglas.map((r, i) => (i + 1) + ". " + r).join("\n") +
     "\nEjemplos: si una regla fija tono o gesto de las reseñas, usa esos valores en las props tono y gesto de RespuestaResena; si fija criterios de agenda o gastos, refléjalos en el orden de candidatos y en las recomendaciones.";
@@ -303,7 +317,7 @@ function streamRespaldo(programa: string, paso = 18, pausa = 14): ReadableStream
 }
 
 export async function POST(req: Request) {
-  let cuerpo: { texto?: unknown; negocio?: unknown; contextoLargo?: unknown; programaActual?: unknown; modoEdicion?: unknown; reglasActivas?: unknown };
+  let cuerpo: { idioma?: unknown; texto?: unknown; negocio?: unknown; contextoLargo?: unknown; programaActual?: unknown; modoEdicion?: unknown; reglasActivas?: unknown };
   try {
     cuerpo = await req.json();
   } catch {
@@ -318,19 +332,31 @@ export async function POST(req: Request) {
     ? cuerpo.reglasActivas.filter((r): r is string => typeof r === "string").map((r) => r.trim().slice(0, 200)).filter(Boolean).slice(0, 8)
     : [];
   const caso = edicion ? casoDePrograma(programaActual) : detectarCaso(texto);
-  const negocio = negocioPorId(cuerpo.negocio);
-  const sistema = sistemaCon(reglas, negocio);
-  const aNegocio = (s: string) => (negocio.nombre === "Centro Aura" ? s : s.split("Centro Aura").join(negocio.nombre).replace("centro de estética", negocio.sector.toLowerCase()));
+  const idioma = normalizarIdioma(cuerpo.idioma, "es");
+  const en = idioma === "en";
+  const negocio = { id: negocioPorId(cuerpo.negocio).id, ...textosNegocio(negocioPorId(cuerpo.negocio), idioma) };
+  const sistema = sistemaCon(reglas, negocio, idioma);
+  const aNegocio = (s: string) => (negocio.nombre === "Centro Aura" ? s : s.split("Centro Aura").join(negocio.nombre).replace("centro de estética", negocio.sector.toLowerCase()).replace("an aesthetics center", "a " + negocio.sector.toLowerCase() + " business"));
 
-  let mensaje = "Hoy es " + hoy() + ".\nFrase del usuario (dictada por voz): «" + texto + "»";
+  let mensaje = en
+    ? "Today is " + hoy(idioma) + ".\nUser phrase (dictated by voice): «" + texto + "»\nWrite every visible string in English."
+    : "Hoy es " + hoy(idioma) + ".\nFrase del usuario (dictada por voz): «" + texto + "»";
   if (edicion) {
-    mensaje = "Hoy es " + hoy() + ".\nMODO EDICIÓN: el usuario ya tiene esta pantalla abierta (programa OpenUI Lang actual):\n<<<\n" + programaActual + "\n>>>\n\n" +
-      "Ajuste pedido por voz sobre esa pantalla: «" + texto + "»\n\n" +
-      "Devuelve el programa OpenUI Lang COMPLETO actualizado, empezando por root. Modifica ÚNICAMENTE lo que pide el ajuste y conserva idéntico todo lo demás: mismos componentes, nombres de variables, clientes, horas, importes y textos. " +
-      "Si el ajuste cambia el tono o la oferta de una reseña, cambia las props tono y gesto de RespuestaResena (15% → gesto descuento; más breve → tono breve). Si el ajuste es claramente una petición nueva y distinta, dibuja la pantalla nueva.";
+    mensaje = en
+      ? "Today is " + hoy(idioma) + ".\nEDIT MODE: the user already has this screen open (current OpenUI Lang program):\n<<<\n" + programaActual + "\n>>>\n\n" +
+        "Adjustment requested by voice for that screen: «" + texto + "»\n\n" +
+        "Return the COMPLETE updated OpenUI Lang program, starting with root. Change ONLY what the adjustment asks for and keep everything else identical: same components, variable names, clients, times, amounts and texts, all in English. " +
+        "If the adjustment changes the tone or offer of a review, change the tono and gesto props of RespuestaResena (15% → gesto descuento; shorter → tono breve). If the adjustment is clearly a new, different request, draw the new screen."
+      : "Hoy es " + hoy(idioma) + ".\nMODO EDICIÓN: el usuario ya tiene esta pantalla abierta (programa OpenUI Lang actual):\n<<<\n" + programaActual + "\n>>>\n\n" +
+        "Ajuste pedido por voz sobre esa pantalla: «" + texto + "»\n\n" +
+        "Devuelve el programa OpenUI Lang COMPLETO actualizado, empezando por root. Modifica ÚNICAMENTE lo que pide el ajuste y conserva idéntico todo lo demás: mismos componentes, nombres de variables, clientes, horas, importes y textos. " +
+        "Si el ajuste cambia el tono o la oferta de una reseña, cambia las props tono y gesto de RespuestaResena (15% → gesto descuento; más breve → tono breve). Si el ajuste es claramente una petición nueva y distinta, dibuja la pantalla nueva.";
   } else if (contextoLargo && caso !== "turno") {
-    mensaje += "\n\n" + aNegocio(caso === "suscripciones" ? historialMovimientos() : historialResenas()) +
-      "\n\nAnaliza TODO el historial: empieza la pantalla con un Hallazgos de 3-4 patrones con cifras exactas sacadas del historial y después el componente principal del caso.";
+    mensaje += en
+      ? "\n\n" + aNegocio(caso === "suscripciones" ? historialMovimientos("en") : historialResenas(60, "en")) +
+        "\n\nAnalyze the WHOLE history: start the screen with a Hallazgos of 3-4 patterns with exact figures taken from the history, and then the main component of the case."
+      : "\n\n" + aNegocio(caso === "suscripciones" ? historialMovimientos() : historialResenas()) +
+        "\n\nAnaliza TODO el historial: empieza la pantalla con un Hallazgos de 3-4 patrones con cifras exactas sacadas del historial y después el componente principal del caso.";
   }
 
   const t0 = Date.now();
@@ -342,7 +368,7 @@ export async function POST(req: Request) {
   const enfriado = (k: string) => (enfriamiento.get(k) || 0) > Date.now();
 
   // 1) Caché: repetir un chip de ejemplo cuesta 0 llamadas a la API (se sirve antes del límite por IP).
-  const claveCache = [negocio.id, texto.toLowerCase().replace(/\s+/g, " ").replace(/[.!?¡¿\s]+$/g, ""), contextoLargo ? "savant" : "gemini", hash(reglas.join("|")), edicion ? "ed:" + hash(programaActual) : "nuevo"].join("¦");
+  const claveCache = [idioma, negocio.id, texto.toLowerCase().replace(/\s+/g, " ").replace(/[.!?¡¿\s]+$/g, ""), contextoLargo ? "savant" : "gemini", hash(reglas.join("|")), edicion ? "ed:" + hash(programaActual) : "nuevo"].join("¦");
   const acierto = cacheLeer(claveCache);
   let limitado = false;
   if (acierto) {
@@ -407,7 +433,7 @@ export async function POST(req: Request) {
   if (!stream || !motor) {
     fuente = "fallback";
     console.warn("[saytap] usando respaldo:", fallos.join(" | "));
-    stream = streamRespaldo(edicion ? editarRespaldo(programaActual, texto) : programaRespaldo(caso, contextoLargo, reglas, negocio.nombre));
+    stream = streamRespaldo(edicion ? editarRespaldo(programaActual, texto) : programaRespaldo(caso, contextoLargo, reglas, negocio.nombre, idioma));
     motor = { nombre: "respaldo", modelo: "programa-local", motivo: fallos.join(" | ").slice(0, 180) };
   } else if (fallos.length) {
     console.warn("[saytap] avisos:", fallos.join(" | "));
@@ -422,6 +448,7 @@ export async function POST(req: Request) {
       "X-Motor": motor.nombre,
       "X-Modelo": motor.modelo,
       "X-Caso": caso,
+      "X-Idioma": idioma,
       "X-Negocio": encodeURIComponent(negocio.nombre),
       "X-Edicion": edicion ? "1" : "0",
       "X-Reglas": String(reglas.length),

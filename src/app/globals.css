@@ -65,6 +65,12 @@ button, .chip, .btn { transition: all 150ms var(--curva); }
 @keyframes barras { 50% { transform: scaleY(.55); } }
 .barra-insignia { justify-self: end; font-size: 13px; color: var(--tenue); background: var(--gris-cristal); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
 
+.barra-der { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.lang-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--gris-cristal); border-radius: 10px; padding: 2px; }
+.lang-seg button { position: relative; z-index: 1; border: 0; background: transparent; color: var(--tenue); font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+.lang-seg button.activo { color: var(--tinta); }
+.lang-pastilla { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0,0,0,0.04); transition: transform 280ms var(--curva); }
+.lang-seg[data-lang="es"] .lang-pastilla { transform: translateX(100%); }
 .vista-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--gris-cristal); border-radius: 12px; padding: 3px; }
 .vista-seg button { position: relative; z-index: 1; border: 0; background: transparent; color: var(--tenue); font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 9px; white-space: nowrap; }
 .vista-seg button.activo { color: var(--tinta); }
@@ -329,10 +335,11 @@ button, .chip, .btn { transition: all 150ms var(--curva); }
 @media (max-width: 760px) {
   .app { padding: 0 12px 20px; gap: 14px; }
   .barra { margin: 0 -12px; padding: 0 12px; }
-  .barra-dentro { grid-template-columns: auto 1fr; }
+  .barra-dentro { grid-template-columns: auto 1fr auto; gap: 8px; }
   .barra-insignia { display: none; }
-  .vista-seg { justify-self: end; }
-  .vista-seg button { padding: 6px 12px; }
+  .vista-seg { justify-self: center; }
+  .vista-seg button { padding: 6px 11px; font-size: 13px; }
+  .lang-seg button { padding: 5px 8px; }
   .marca-texto { display: none; }
   .hero { padding-top: 22px; gap: 14px; }
   .hero-sub { font-size: 17px; }

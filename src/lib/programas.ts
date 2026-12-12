@@ -1,4 +1,6 @@
-/** Programas OpenUI Lang de ejemplo (datos 100% ficticios de Centro Aura, centro de estética). Sirven de ejemplos para el modelo y de respaldo en streaming. */
+import type { Idioma } from "./idioma";
+
+/** Programas OpenUI Lang de ejemplo (datos 100% ficticios de Centro Aura, centro de estética) en español e inglés. Sirven de ejemplos para el modelo y de respaldo en streaming. */
 
 export const PROGRAMA_RESENA = [
   'root = Pantalla("Responder reseña", "Centro Aura · reseña en Google", [resena])',
@@ -44,14 +46,59 @@ export const PROGRAMA_TURNO = [
   ...PROGRAMA_SUSCRIPCIONES.split("\n").slice(1),
 ].join("\n");
 
+/* ---------- English ---------- */
+
+export const PROGRAMA_RESENA_EN = [
+  'root = Pantalla("Reply to review", "Centro Aura · Google review", [resena])',
+  'resena = RespuestaResena("Centro Aura", "Laura Méndez", 3, "Saturday, Dec 5, 2026", "The facial cleanse left my skin glowing, but on Saturday I had to wait almost 25 minutes even though I arrived on time for my appointment and nobody told us anything. A shame, because the care and the results are among the best in the neighborhood.", "Saturday\'s wait", "We are so sorry you had to wait that long on Saturday: two long appointments overlapped and we did not let you know in time. We have already reorganized our Saturday schedule so it does not happen again.", "We sincerely apologize for the wait you experienced last Saturday. Two long services overlapped and we did not communicate this as we should have; we have already reorganized the Saturday schedule.", "cercano", "cafe")',
+].join("\n");
+
+export const PROGRAMA_AGENDA_EN = [
+  'root = Pantalla("Reschedule slot", "Centro Aura · today", [agenda])',
+  'agenda = AgendaHueco("Centro Aura", "Saturday Dec 12", "11:00", 60, "Carlos Ruiz", "Facial cleanse", [c1, c2, c3, c4], [k1, k2, k3])',
+  'c1 = Cita("09:00", "10:00", "Marta Vega", "Facial cleanse")',
+  'c2 = Cita("10:00", "11:00", "Pablo Iriarte", "Skin assessment and peel")',
+  'c3 = Cita("12:00", "13:30", "Nerea Castillo", "Anti-aging facial")',
+  'c4 = Cita("13:30", "14:00", "Iván Lozano", "Event makeup")',
+  'k1 = Candidato("Diego Soto", "Facial cleanse", 60, "Tue Dec 15, 4:00 PM", "alto", "Same service and length; asked to move up if anything opened.")',
+  'k2 = Candidato("Sofía Arranz", "Hydrating treatment", 45, "Thu Dec 17, 9:30 AM", "medio", "Fits in 45 min with 15 min to spare.")',
+  'k3 = Candidato("Hugo Prieto", "Full body ritual", 180, "Mon Dec 21, 8:00 AM", "bajo", "Does not fit: needs about 3 hours of work.")',
+].join("\n");
+
+export const PROGRAMA_SUSCRIPCIONES_EN = [
+  'root = Pantalla("Monthly spend", "Centro Aura · renewing or expiring Dec 13-18", [plan])',
+  'plan = PlanAhorro("This week", [s1, s2, s3, s4, s5])',
+  's1 = Suscripcion("VectorLab Credits", "creditos", 25, "Sun Dec 13", 30, "1,750 of 2,500 campaign credits unused", "usar")',
+  's2 = Suscripcion("SynthVoice Pro", "suscripcion", 22, "Mon Dec 14", 12, "7 of 60 voice minutes used for social audio", "cancelar")',
+  's3 = Suscripcion("PixelFlow Studio", "suscripcion", 18, "Wed Dec 16", 81, "Used almost daily for catalog photos", "mantener")',
+  's4 = Suscripcion("AgendaFlow Plus", "suscripcion", 39, "Thu Dec 17", 64, "Online bookings for the center; used daily", "mantener")',
+  's5 = Suscripcion("MuseText Plus", "suscripcion", 12, "Fri Dec 18", 4, "Social copy untouched for 5 weeks", "cancelar")',
+].join("\n");
+
+export const PROGRAMA_HALLAZGOS_RESENAS_EN = [
+  'root = Pantalla("Reply to review", "Centro Aura · 60 reviews analyzed", [hz, resena])',
+  'hz = Hallazgos("What your customers keep saying", "60 fictional Centro Aura reviews, Jan to Dec 2026", [h1, h2, h3])',
+  'h1 = Hallazgo("Saturday waits", "14 of 60", "Wait complaints cluster on Saturdays from 10 am to 12 pm.", "Add staff Sat 10-12")',
+  'h2 = Hallazgo("Irritation after peels", "9 of 60", "Some clients notice irritation in the days after a peel.", "Review peel protocol")',
+  'h3 = Hallazgo("Body ritual, most loved", "31 of 60", "The body ritual appears in half of the 5-star reviews.", "Feature it on social")',
+].join("\n") + "\n" + PROGRAMA_RESENA_EN.split("\n")[1];
+
+export const PROGRAMA_TURNO_EN = [
+  'root = Pantalla("Catch me up", "Centro Aura · today\'s shift, Saturday Dec 12", [turno, resena, agenda, plan])',
+  'turno = ResumenTurno("Your shift, on track", "Laura\'s review, the 11:00 slot and this week\'s spending")',
+  PROGRAMA_RESENA_EN.split("\n")[1],
+  ...PROGRAMA_AGENDA_EN.split("\n").slice(1),
+  ...PROGRAMA_SUSCRIPCIONES_EN.split("\n").slice(1),
+].join("\n");
+
 export type Caso = "resena" | "agenda" | "suscripciones" | "turno";
 
 export function detectarCaso(texto: string): Caso {
   const t = texto.toLowerCase();
-  if (/ponme al d[ií]a|todo en 1|todo en uno|resumen del d[ií]a|mi turno/.test(t)) return "turno";
-  const sus = /suscrip|cr[eé]dito|renova|caduc|gasto|cancelar o mantener/.test(t);
-  const age = /cita|agenda|hueco|lista de espera|adelantar|cancelad/.test(t);
-  const res = /rese[ñn]a|resp[oó]nde|estrellas/.test(t);
+  if (/ponme al d[ií]a|todo en 1|todo en uno|resumen del d[ií]a|mi turno|catch me up|bring me up to speed|all in one|all in 1|daily summary|my shift/.test(t)) return "turno";
+  const sus = /suscrip|cr[eé]dito|renova|caduc|gasto|cancelar o mantener|subscri|credit|renew|expir|spend|cancel or keep/.test(t);
+  const age = /cita|agenda|hueco|lista de espera|adelantar|cancelad|appointment|schedule|\bslot|waitlist|waiting list|move up|cancell?ed/.test(t);
+  const res = /rese[ñn]a|resp[oó]nde|estrellas|\breply|\brespond|\bstars?\b|(customer|client|google|guest)\s+reviews?|review (from|by|of)\b|'s review/.test(t);
   if (Number(sus) + Number(age) + Number(res) >= 2) return "turno";
   if (sus) return "suscripciones";
   if (age) return "agenda";
@@ -67,11 +114,11 @@ export function casoDePrograma(programa: string): Caso {
   return "resena";
 }
 
-/** Ajusta tono y gesto de la línea RespuestaResena según una frase o regla («más breve», «15%», «sin oferta»…). */
+/** Ajusta tono y gesto de la línea RespuestaResena según una frase o regla («más breve», «15%», «sin oferta», «shorter», «15% off»…). */
 function ajustarResena(programa: string, texto: string): string {
   const t = texto.toLowerCase();
-  const tono = /breve|corta|corto/.test(t) ? "breve" : /formal|de usted/.test(t) ? "formal" : /cercan/.test(t) ? "cercano" : null;
-  const gesto = /15\s*%|descuento/.test(t) ? "descuento" : /sin oferta|nada de oferta|sin regalo/.test(t) ? "ninguno" : /tratamiento|gratis|regal/.test(t) ? "cafe" : null;
+  const tono = /breve|corta|corto|brief|short/.test(t) ? "breve" : /formal|de usted/.test(t) ? "formal" : /cercan|warm|friendly/.test(t) ? "cercano" : null;
+  const gesto = /15\s*%|descuento|discount/.test(t) ? "descuento" : /sin oferta|nada de oferta|sin regalo|no offer|without (an )?offer|no gift/.test(t) ? "ninguno" : /tratamiento|gratis|regal|treatment|free|gift|complimentary|valuation/.test(t) ? "cafe" : null;
   if (!tono && !gesto) return programa;
   return programa.split("\n").map((l) => {
     if (!/= *RespuestaResena\(/.test(l)) return l;
@@ -81,14 +128,14 @@ function ajustarResena(programa: string, texto: string): string {
   }).join("\n");
 }
 
-/** Respaldo local del modo edición: aplica los ajustes típicos sobre el programa existente. */
+/** Respaldo local del modo edición: aplica los ajustes típicos sobre el programa existente (frases en español o inglés). */
 export function editarRespaldo(programa: string, texto: string): string {
   let p = ajustarResena(programa, texto);
   const t = texto.toLowerCase();
   // Agenda: «ofrécele el hueco primero a X» → X pasa a la cabeza de la lista de espera.
   const lineas = p.split("\n");
   const cands = lineas.map((l) => l.match(/^(\w+)\s*=\s*Candidato\("([^"]+)"/)).filter(Boolean) as RegExpMatchArray[];
-  const elegido = cands.find((m) => t.includes(m[2].toLowerCase()) || t.includes(m[2].split(" ")[0].toLowerCase())) || (/segund/.test(t) ? cands[1] : /tercer/.test(t) ? cands[2] : undefined);
+  const elegido = cands.find((m) => t.includes(m[2].toLowerCase()) || t.includes(m[2].split(" ")[0].toLowerCase())) || (/segund|\bsecond\b/.test(t) ? cands[1] : /tercer|\bthird\b/.test(t) ? cands[2] : undefined);
   if (elegido) {
     p = lineas.map((l) => {
       if (/= *AgendaHueco\(/.test(l)) {
@@ -102,35 +149,36 @@ export function editarRespaldo(programa: string, texto: string): string {
       return l;
     }).join("\n");
   }
-  // Gastos: «cancela todo lo que tenga menos del N% de uso».
-  const umbral = t.match(/menos del?\s*(\d+)\s*%/);
-  if (umbral && /cancel|corta|quita/.test(t)) {
+  // Gastos: «cancela todo lo que tenga menos del N% de uso» / «cancel everything under N% usage».
+  const umbral = t.match(/(?:menos del?|(?:less|lower|fewer) than|under|below)\s*(\d+)\s*%/);
+  if (umbral && /cancel|corta|quita|\bcut\b|\bdrop\b/.test(t)) {
     const n = Number(umbral[1]);
     p = p.split("\n").map((l) => {
       const m = l.match(/=\s*Suscripcion\("[^"]+",\s*"suscripcion",\s*[\d.]+,\s*"[^"]*",\s*([\d.]+)/);
       return m && Number(m[1]) < n ? l.replace(/"(mantener|cancelar|usar)"\)\s*$/, '"cancelar")') : l;
     }).join("\n");
   }
-  // Gastos: «mantén X», «cancela X», «usa los créditos de X».
-  const clausulas = t.split(/,| y | pero /);
+  // Gastos: «mantén X», «cancela X», «usa los créditos de X» / «keep X», «cancel X», «use the credits».
+  const clausulas = t.split(/,| y | pero | and | but /);
   p = p.split("\n").map((l) => {
     const m = l.match(/=\s*Suscripcion\("([^"]+)"/);
     if (!m) return l;
     const nombre = m[1].toLowerCase();
     const c = clausulas.find((x) => x.includes(nombre) || x.includes(nombre.split(" ")[0]));
     if (!c) return l;
-    const rec = /mant[eé]n|qu[eé]date|conserva/.test(c) ? "mantener" : /cancel|corta|quita/.test(c) ? "cancelar" : /usa|gasta/.test(c) ? "usar" : null;
+    const rec = /mant[eé]n|qu[eé]date|conserva|\bkeep\b|\bstay\b|\bretain\b/.test(c) ? "mantener" : /cancel|corta|quita|\bcut\b|\bdrop\b/.test(c) ? "cancelar" : /usa|gasta|\buse\b|\bspend\b|\bredeem\b/.test(c) ? "usar" : null;
     return rec ? l.replace(/"(mantener|cancelar|usar)"\)\s*$/, '"' + rec + '")') : l;
   }).join("\n");
   return p;
 }
 
-export function programaRespaldo(caso: Caso, contextoLargo = false, reglas: string[] = [], negocio = "Centro Aura"): string {
+export function programaRespaldo(caso: Caso, contextoLargo = false, reglas: string[] = [], negocio = "Centro Aura", idioma: Idioma = "es"): string {
+  const en = idioma === "en";
   let p: string;
-  if (caso === "agenda") p = PROGRAMA_AGENDA;
-  else if (caso === "suscripciones") p = PROGRAMA_SUSCRIPCIONES;
-  else if (caso === "turno") p = PROGRAMA_TURNO;
-  else p = contextoLargo ? PROGRAMA_HALLAZGOS_RESENAS : PROGRAMA_RESENA;
+  if (caso === "agenda") p = en ? PROGRAMA_AGENDA_EN : PROGRAMA_AGENDA;
+  else if (caso === "suscripciones") p = en ? PROGRAMA_SUSCRIPCIONES_EN : PROGRAMA_SUSCRIPCIONES;
+  else if (caso === "turno") p = en ? PROGRAMA_TURNO_EN : PROGRAMA_TURNO;
+  else p = contextoLargo ? (en ? PROGRAMA_HALLAZGOS_RESENAS_EN : PROGRAMA_HALLAZGOS_RESENAS) : en ? PROGRAMA_RESENA_EN : PROGRAMA_RESENA;
   // Las reglas de Centro Aura también se aplican en el respaldo (tono y gesto de las reseñas).
   for (const r of reglas) p = ajustarResena(p, r);
   return negocio === "Centro Aura" ? p : p.split("Centro Aura").join(negocio);
