@@ -5,11 +5,11 @@ import "./globals.css";
 
 const fuente = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const DESCRIPCION = "Say a sentence and tap. Saytap listens for 3 seconds and draws the exact screen to act on with one tap: reviews, schedule and spending for a local business, no chat. Built with OpenUI. · Di una frase y toca: sin chat. EN | ES.";
+const DESCRIPCION = "Speak for 3 seconds and Saytap draws the exact screen to act on with one tap: reviews, schedule and AI spend for a local business. No chat bubbles. Built with OpenUI.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://saytap.tech"),
-  title: "Saytap · Say it, then tap",
+  title: "Saytap · Speak 3 seconds. Get the screen.",
   description: DESCRIPCION,
   applicationName: "Saytap",
   authors: [{ name: "MarcGtech", url: "https://github.com/MarcGtech" }],
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     alternateLocale: ["es_ES"],
     url: "https://saytap.tech",
-    title: "Saytap · Say it, then tap",
+    title: "Saytap · Speak 3 seconds. Get the screen.",
     description: DESCRIPCION,
     siteName: "Saytap",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "Saytap: You speak for 3 seconds. The screen appears." }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Saytap · Say it, then tap",
+    title: "Saytap · Speak 3 seconds. Get the screen.",
     description: DESCRIPCION,
     images: [{ url: "/og.png", alt: "Saytap: You speak for 3 seconds. The screen appears." }],
   },
